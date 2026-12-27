@@ -1,0 +1,6 @@
+id=turbo-charge
+name=充电加速 WebUI版
+version=1.0
+versionCode=1001
+author=酷安@诺鸡鸭
+description=上游 turbo-charge 重建版，包含 WebUI 与实时曲线；固定使用真实温度并保留厂商温控。
