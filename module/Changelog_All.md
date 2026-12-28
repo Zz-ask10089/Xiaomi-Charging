@@ -3,6 +3,7 @@
 二改作者：酷安@都可以123。上游原作：酷安@诺鸡鸭 / `chase535/turbo-charge`。
 
 - 集成上游 FreePPS ARM64 二进制及 `action.sh`，默认启用并支持模块详情页手动切换 PPS 锁定状态。
+- 致谢补充：FreePPS 项目作者 GitHub@Seyud、原模块作者酷安@瓦力喀，以及提供节点与测试经验的酷安@低线阻狂魔、酷安@花橋桥。
 
 ## 1.03（versionCode 1003）
 
