@@ -1,8 +1,8 @@
 {
-  "version": "1.09",
-  "versionCode": "1009",
-  "zipUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/download/v1.09/Xiaomi-Charging-V1.09.zip",
-  "releaseUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/tag/v1.09",
-  "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog.md?v=1.09-current-latest",
-  "changelogText": "当前最新版本：1.09\n1.09：新增充电会话历史记录，支持电量变化/持续时长、百分比筛选、单条删除与清空。"
+  "version": "1.10",
+  "versionCode": "1010",
+  "zipUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/download/v1.10/Xiaomi-Charging-V1.10.zip",
+  "releaseUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/tag/v1.10",
+  "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog.md?v=1.10-current-latest",
+  "changelogText": "当前最新版本：1.10\n1.10：移除充电记录，恢复实时功率和温度曲线显示。"
 }
