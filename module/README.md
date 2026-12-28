@@ -1,6 +1,6 @@
 # 充电加速（保留厂商温控配置版）
 
-**版本：1.03（versionCode 1003）**
+**版本：1.03（versionCode 1003）**  
 二改作者：酷安@都可以123。基于上游 [`chase535/turbo-charge`](https://github.com/chase535/turbo-charge)（原作：酷安@诺鸡鸭）修改。此版本保留厂商温控配置目录，不再按上游原版方式删除并重建 `/data/vendor/thermal`；但模块仍包含充电电流控制、电池温度上报控制和热区温度伪装等功能，不能据名称理解为所有温控判断始终不受影响。
 
 ## 功能概览
@@ -52,6 +52,10 @@ WebUI 位于支持模块详情页 WebUI 的 KernelSU/APatch 管理器中；不�
 
 模块集成上游 FreePPS 的 ARM64 二进制。服务启动后默认启用 PPS 锁定，模块详情页点击“操作”即可运行 `action.sh`，在启用/暂停之间切换。开关状态保存在 `/data/adb/turbo-charge/ps/free`。FreePPS 与部分厂商私有 MIPPS 协议可能存在冲突，请按充电器和机型实际情况切换；集成二进制的来源和许可见 `FreePPS-NOTICES`。
 
+## 致谢
+
+特别感谢 FreePPS 项目作者 **GitHub@Seyud**、原模块作者 **酷安@瓦力喀**，以及 **酷安@低线阻狂魔**、**酷安@花橋桥** 提供节点与测试经验。本模块只是集成 FreePPS 的发布版本，FreePPS 的原始代码、二进制和 GPLv3 许可归其上游项目所有。
+
 WebUI 对多数配置项设置了白名单与范围校验；直接编辑配置文件时仍应保持整数、范围合理且键名正确。不同机型的单位、节点语义和支持情况可能不同，不要把“节点存在”理解为功能一定生效。
 
 ## 修改记录
@@ -60,7 +64,7 @@ WebUI 对多数配置项设置了白名单与范围校验；直接编辑配置�
 
 ## 上游与许可
 
-上游项目：<https://github.com/chase535/turbo-charge>
+上游项目：<https://github.com/chase535/turbo-charge>  
 上游 README 声明程序遵循 AGPLv3。此改版保留上游来源信息；分发时应同时保留适用许可文本及相应源码/修改信息。仓库内 `LICENSE` 文件随包提供。
 
 上游 README 提到的构建组件包括 aarch64-linux-musl-gcc、mimalloc 与 CMake；本定制包还添加 shell/WebUI 文件。上述说明是项目来源信息，不代表本 ZIP 内每个二进制都已由当前源码重新构建。
