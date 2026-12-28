@@ -5,11 +5,13 @@
 - 集成上游 FreePPS ARM64 二进制及 `action.sh`，默认启用并支持模块详情页手动切换 PPS 锁定状态。
 - 致谢补充：FreePPS 项目作者 GitHub@Seyud、原模块作者酷安@瓦力喀，以及提供节点与测试经验的酷安@低线阻狂魔、酷安@花橋桥。
 
-## 1.03（versionCode 1003）
+## 1.04（versionCode 1004）
 
 - 集成上游 FreePPS ARM64 二进制，适配状态路径到 `/data/adb/turbo-charge/ps`。
 - 新增 `action.sh` 和 WebUI“切换 FreePPS”按钮，可不重启切换 PPS 锁定状态。
-- 更新显示版本为 1.03，`versionCode` 更新为 1003。
+- PPS 切换时同步更新主模块 `module.prop` 描述，显示 `[✅锁定PPS支持⚡]` / `[⏸️PPS已暂停💤]` 状态。
+- Release 更新清单和日志更新至 1.04。
+- 更新显示版本为 1.04，`versionCode` 更新为 1004。
 - WebUI 检查更新改为读取公开 `update.json`，不再请求导致 HTTP 403 的 GitHub Releases API。
 - 更新清单提供版本号、Release 页面、安装包链接和更新日志文本；页面比较版本并显示日志。
 - `updateJson` 字段与管理器原生更新源配置保留。
