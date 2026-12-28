@@ -1,7 +1,7 @@
 id=turbo-charge
 name=充电加速(保留厂商温控配置版)
-version=1.07
-versionCode=1007
+version=1.08
+versionCode=1008
 author=酷安@都可以123（二改）；原作者：酷安@诺鸡鸭
-description=1.07：修复实时功率图刻度文字在手机上的横向压缩，并记住功率/温度曲线显示选择。详见 README.md 与 Changelog_All.md。
+description=1.08：按参考样式将功率与温度拆分为独立历史曲线，增加 W/°C 纵轴刻度与 5 分钟时间轴。详见 README.md 与 Changelog_All.md。
 updateJson=https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update.json
