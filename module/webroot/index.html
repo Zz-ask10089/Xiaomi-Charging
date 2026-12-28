@@ -194,7 +194,7 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
   <div class="card"><div class="in">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
       <div><b>版本更新</b><div class="dim" id="updateResult">当前版本 1.04 · 可检查 GitHub Releases</div></div>
-      <div class="btns" style="padding:0"><button class="p" id="checkUpdateBtn" onclick="checkUpdate()">检查更新</button><button onclick="toggleFreePPS()">切换 FreePPS</button></div>
+      <div class="btns" style="padding:0"><button class="p" id="checkUpdateBtn" onclick="checkUpdate()">检查更新</button></div>
     </div>
     <div class="update-log" id="updateChangelog" hidden></div>
   </div></div>
@@ -234,6 +234,11 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
     </div>
     <div class="sec">电池与充电</div>
     <div class="card"><div class="grid" id="meters"></div></div>
+    <div class="sec">FreePPS 公版协议</div>
+    <div class="card"><div class="in" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><b>FreePPS 锁定</b><div class="dim">暂停后交由系统和厂商协议自行协商</div></div>
+      <button class="p" id="freePpsBtn" onclick="toggleFreePPS()">切换 FreePPS</button>
+    </div></div>
     <div class="sec">亮屏满血充电（温度伪装）</div>
     <div class="card"><div class="in">
       <div id="fsCard" style="font-size:13px;line-height:2;color:var(--tx2)">守护进程尚未上报状态（等 3~5 秒；长期如此请检查 <code>/data/adb/turbo-charge/fake_state</code>）</div>
@@ -360,7 +365,7 @@ function checkUpdate(){
     .then(function(){btn.disabled=false;});
 }
 function toggleFreePPS(){
-  var btn=document.getElementById('checkUpdateBtn');
+  var btn=document.getElementById('freePpsBtn');
   btn.disabled=true;
   exec('sh '+HELPER+' freepps_toggle').then(function(r){
     var out=(r.stdout||'').trim();
