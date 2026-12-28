@@ -2,12 +2,12 @@
 
 二改作者：酷安@都可以123。上游原作：酷安@诺鸡鸭 / `chase535/turbo-charge`。
 
-## 1.0.1（versionCode 1002）
+## 1.02（versionCode 1002）
 
-- `module.prop` 新增 `updateJson`，接入模块管理器原生更新清单；仓库根目录 `update.json` 指向 V1.0.1 Release 安装包和说明。
-- 更新 WebUI 版本显示为 1.0.1；此前加入的 GitHub Release 检查与移除预设方案继续保留。
-- 已安装的 1.0（1001）需手动刷入本版一次，之后管理器才能通过内置更新源检查更新。
-- WebUI 增加“检查更新”：请求 GitHub 最新 Release API，将 Release 标签版本与当前模块版本比较，并提供 Release 页面链接。
+- 更新显示版本为 1.02，`versionCode` 保持 1002。
+- WebUI 检查更新改为读取公开 `update.json`，不再请求导致 HTTP 403 的 GitHub Releases API。
+- 更新清单提供版本号、Release 页面、安装包链接和更新日志文本；页面比较版本并显示日志。
+- `updateJson` 字段与管理器原生更新源配置保留。
 - 按需求移除 WebUI 参数页的预设方案区、预设数据及一键批量写入逻辑；单项参数编辑和配置原文编辑保留。
 
 ### 版本整理

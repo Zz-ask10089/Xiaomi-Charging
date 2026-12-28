@@ -163,6 +163,7 @@ pre.log{margin:0;max-height:56vh;overflow:auto;font:11.5px/1.6 var(--mono);paddi
 .pill.hot{background:rgba(248,81,73,.12);color:var(--err);border-color:rgba(248,81,73,.4)}
 .foot{color:var(--tx3);font-size:11px;text-align:center;margin-top:20px;line-height:1.8}
 .foot code{background:transparent;border:0;padding:0;color:inherit}
+.update-log{margin-top:9px;padding-top:9px;border-top:1px solid var(--line);white-space:pre-wrap;line-height:1.6;color:var(--tx2);font-size:12px}
 @media (max-width:400px){ .m .v{font-size:22px} .tab{padding:6px 12px;font-size:13px} .hero .w{font-size:48px} }
 /* --- V7 美化：一次性动效，零常驻GPU（v10/v11 起数值卡原地更新,动画只在首帧播一次,无抖动） --- */
 @keyframes v7in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
@@ -187,14 +188,15 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
 <div class="wrap">
   <div class="head">
     <span class="logo"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg></span>
-    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">V1.0.1</span></h1>
+    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">V1.02</span></h1>
   </div>
   <div class="sub">配置 <code>/data/adb/turbo-charge/option.txt</code> · 改动实时生效，无需重启 · 状态每秒刷新</div>
   <div class="card"><div class="in">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div><b>版本更新</b><div class="dim" id="updateResult">当前版本 1.0.1 · 可检查 GitHub Releases</div></div>
+      <div><b>版本更新</b><div class="dim" id="updateResult">当前版本 1.02 · 可检查 GitHub Releases</div></div>
       <button class="p" id="checkUpdateBtn" onclick="checkUpdate()">检查更新</button>
     </div>
+    <div class="update-log" id="updateChangelog" hidden></div>
   </div></div>
   <div id="bridge" class="bar e" hidden></div>
   <div id="toast" class="bar i" hidden></div>
@@ -317,8 +319,8 @@ var BRIDGE=(function(){
   return null;
 })();
 var _cbSeq=0;
-var CURRENT_VERSION='1.0.1';
-var RELEASE_API='https://api.github.com/repos/Zz-ask10089/Xiaomi-Charging/releases/latest';
+var CURRENT_VERSION='1.02';
+var RELEASE_MANIFEST='https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update.json';
 function versionParts(v){
   var s=String(v||'').trim().replace(/^[vV]/,'');
   if(!/^\d+(?:\.\d+)*$/.test(s)) return null;
@@ -334,18 +336,22 @@ function compareVersions(a,b){
 function checkUpdate(){
   var btn=document.getElementById('checkUpdateBtn');
   var box=document.getElementById('updateResult');
-  btn.disabled=true; box.textContent='正在查询 GitHub Releases…';
-  fetch(RELEASE_API,{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'})
+  btn.disabled=true; box.textContent='正在查询更新清单…';
+  fetch(RELEASE_MANIFEST,{cache:'no-store'})
     .then(function(r){if(!r.ok)throw new Error('GitHub 返回 HTTP '+r.status);return r.json();})
     .then(function(rel){
-      if(!rel||!rel.tag_name||!rel.html_url)throw new Error('Release 信息不完整');
-      var latest=String(rel.tag_name).replace(/^[vV]/,'');
+      if(!rel||!rel.version||!rel.zipUrl)throw new Error('更新清单信息不完整');
+      var latest=String(rel.version).replace(/^[vV]/,'');
       var cmp=compareVersions(latest,CURRENT_VERSION);
-      var line='当前版本 '+CURRENT_VERSION+' · 最新 Release '+latest;
+      var line='当前版本 '+CURRENT_VERSION+' · 最新版本 '+latest;
+      var releaseUrl=rel.releaseUrl||rel.changelog||rel.zipUrl;
+      var log=document.getElementById('updateChangelog');
+      log.textContent=String(rel.changelogText||'打开版本页面查看更新日志').trim();
+      log.hidden=false;
       if(cmp===null){box.textContent=line+'（版本号格式无法比较）';}
       else if(cmp>0){
         box.textContent=line+' · 发现新版本';
-        var a=document.createElement('a'); a.href=rel.html_url; a.target='_blank'; a.rel='noopener noreferrer';
+        var a=document.createElement('a'); a.href=releaseUrl; a.target='_blank'; a.rel='noopener noreferrer';
         a.textContent='打开 Release 下载'; a.style.marginLeft='8px'; box.appendChild(a);
       }else if(cmp===0){box.textContent=line+' · 已是最新版本';}
       else{box.textContent=line+' · 当前版本高于最新 Release';}
