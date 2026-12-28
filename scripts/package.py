@@ -6,13 +6,14 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / 'module'
-OUT = ROOT / 'releases' / 'Xiaomi-Charging-1.0-1001.zip'
+OUT = ROOT / 'releases' / 'Xiaomi-Charging-V1.zip'
 
 
 def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     required = {'customize.sh', 'module.prop', 'common/turbo-charge',
-                'common/service.sh', 'common/option.txt', 'webui_helper.sh',
+                'common/service.sh', 'common/uninstall.sh', 'common/option.txt',
+                'common/fake_charge.sh', 'webui_helper.sh',
                 'webroot/index.html', 'META-INF/com/google/android/update-binary'}
     files = {p.relative_to(MODULE).as_posix(): p for p in MODULE.rglob('*') if p.is_file()}
     if required - files.keys():

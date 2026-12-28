@@ -12,8 +12,9 @@ MODDIR=/data/adb/modules/turbo-charge
 THERMAL=/data/vendor/thermal
 
 # 白名单：key 与取值范围（min max）
+# FAKE_ZONES 是唯一的字符串键(auto 或 "64,66,59")，不走 is_int/范围校验，
 # 在 do_set 与 write_conf 里各有专门分支。
-KEYS="CYCLE_TIME FORCE_TEMP CURRENT_MAX STEP_CHARGING_DISABLED TEMP_CTRL POWER_CTRL STEP_CHARGING_DISABLED_THRESHOLD CHARGE_STOP CHARGE_START TEMP_MAX HIGHEST_TEMP_CURRENT RECHARGE_TEMP BYPASS_CHARGE"
+KEYS="CYCLE_TIME FORCE_TEMP CURRENT_MAX STEP_CHARGING_DISABLED TEMP_CTRL POWER_CTRL STEP_CHARGING_DISABLED_THRESHOLD CHARGE_STOP CHARGE_START TEMP_MAX HIGHEST_TEMP_CURRENT RECHARGE_TEMP BYPASS_CHARGE FAKE_TEMP FAKE_CUTOFF FAKE_RESUME FAKE_ZONES"
 range_of() {
     case "$1" in
         CYCLE_TIME)                         echo "1 3600" ;;
@@ -21,6 +22,9 @@ range_of() {
         CURRENT_MAX|HIGHEST_TEMP_CURRENT)   echo "0 2147483647" ;;
         TEMP_MAX)                           echo "20 70" ;;
         RECHARGE_TEMP)                      echo "10 70" ;;
+        FAKE_TEMP)                         echo "0 35" ;;   # 0=关闭功能，必须放行
+        FAKE_ZONES)                        echo "0 0" ;;  # 字符串键，专用分支校验，这里仅占位
+        FAKE_CUTOFF|FAKE_RESUME)          echo "30 60" ;;
         STEP_CHARGING_DISABLED_THRESHOLD)   echo "0 70" ;;
         CHARGE_STOP|CHARGE_START)           echo "1 100" ;;
         *)                                  echo "0 2147483647" ;;
@@ -105,6 +109,7 @@ probe() {
 
     # 功能级结论（与配置项一一对应）
     echo "feat_cycle=1"
+    echo "feat_force_temp=$([[ $t_ok -eq 1 ]] && echo 1 || echo 0)"
     echo "feat_current=$c_ok"
     echo "feat_temp_ctrl=$([[ $c_ok -eq 1 && $t_ok -eq 1 ]] && echo 1 || echo 0)"
     echo "feat_recharge_temp=$([[ $c_ok -eq 1 && $t_ok -eq 1 ]] && echo 1 || echo 0)"
@@ -220,17 +225,43 @@ st() {
     rd "$PS/usb/input_current_limit" "$BD/input_current_limit" usb_in_limit_ua
     rd "$PS/usb/input_current_max"   "$BD/input_current_max"   usb_in_limit_max_ua
     rd "$PS/usb/type"                "$PS/usbpc/type"          usb_type
-    emit_battery_health
+    emit_fake_health lite
     echo "lite=1"
 }
 
-# 电池健康字段。内核未导出时由前端显示“-”。
-emit_battery_health() {
+# 亮屏满血伪装状态 + 电池健康（+ 仅 full 时附带关断事件尾部）
+# fake_state: fake_charge.sh 节流落盘(<300B)，整份前缀 fs_ 转发，前端 kv() 兼容；
+# 健康: charge_full/charge_full_design/cycle_count，缺失输出空值前端显示 '-'；
+# 事件: fake_events.log 末尾 8 行 → ev_0..，用 mksh 滚动缓冲整读（文件≤200行），
+#       不用 tail/进程替换——保持 st 路径零 fork、且不依赖 mksh 的 <(...) 特性。
+emit_fake_health() {
+    if [[ -f $CONF_DIR/fake_state ]]; then
+        while IFS='=' read -r _fk _fv; do
+            [[ -n $_fk ]] && echo "fs_$_fk=$_fv"
+        done < $CONF_DIR/fake_state
+    fi
     local _hd="$BD"
-    r1 "$_hd/charge_full_design"; [[ -z $RV ]] && r1 "$_hd/charge_full_design_backup"
+    r1 "$_hd/charge_full_design";  [[ -z $RV ]] && r1 "$_hd/charge_full_design_backup"
     echo "cfd=$RV"
-    rd "$_hd/charge_full" '' charge_full
-    rd "$_hd/cycle_count" '' cycle_count
+    rd "$_hd/charge_full"    '' charge_full
+    rd "$_hd/cycle_count"    '' cycle_count
+    [[ "$1" == lite ]] && return 0
+    local _e0='' _e1='' _e2='' _e3='' _e4='' _e5='' _e6='' _e7='' _ln
+    if [[ -f $CONF_DIR/fake_events.log ]]; then
+        while IFS= read -r _ln; do
+            [[ -z $_ln ]] && continue
+            _e0=$_e1; _e1=$_e2; _e2=$_e3; _e3=$_e4; _e4=$_e5; _e5=$_e6; _e6=$_e7; _e7=$_ln
+        done < $CONF_DIR/fake_events.log
+    fi
+    [[ -n $_e0 ]] && echo "ev_0=$_e0"
+    [[ -n $_e1 ]] && echo "ev_1=$_e1"
+    [[ -n $_e2 ]] && echo "ev_2=$_e2"
+    [[ -n $_e3 ]] && echo "ev_3=$_e3"
+    [[ -n $_e4 ]] && echo "ev_4=$_e4"
+    [[ -n $_e5 ]] && echo "ev_5=$_e5"
+    [[ -n $_e6 ]] && echo "ev_6=$_e6"
+    [[ -n $_e7 ]] && echo "ev_7=$_e7"
+    return 0
 }
 
 status() {
@@ -247,7 +278,7 @@ status() {
     rd "$PS/usb/input_current_limit" "$BD/input_current_limit" usb_in_limit_ua
     rd "$PS/usb/input_current_max"   "$BD/input_current_max"   usb_in_limit_max_ua
     rd "$PS/usb/type"                "$PS/usbpc/type"          usb_type
-    emit_battery_health
+    emit_fake_health
     pid=$(pgrep -f "$MODDIR/turbo-charge" | head -1)
     [[ -z "$pid" ]] && pid=$(pgrep -f turbo-charge | head -1)
     echo "proc_pid=${pid:-none}"
@@ -297,7 +328,23 @@ log_tail() {
 do_set() {
     key=$1; val=$2
     known_key "$key" || { echo "ERR=未知配置项: $key"; exit 1; }
-    [[ "$key" == FORCE_TEMP && "$val" != 0 ]] && { echo 'ERR=电池温度伪装固定关闭'; exit 1; }
+    # FAKE_ZONES 字符串分支：auto 或 逗号分隔的纯数字编号列表(≤12个)
+    if [[ "$key" == FAKE_ZONES ]]; then
+        case "$val" in
+            auto) : ;;
+            ''|*[!0-9,]*) echo "ERR=FAKE_ZONES 只能是 auto 或逗号分隔的数字编号"; exit 1 ;;
+        esac
+        [[ ${#val} -gt 47 ]] && { echo "ERR=FAKE_ZONES 过长"; exit 1; }
+        [[ -f $CONF ]] || { echo "ERR=配置文件不存在"; exit 1; }
+        cp -af "$CONF" "$CONF.operit-bak" 2>/dev/null
+        if grep -q "^${key}=" "$CONF" 2>/dev/null; then
+            sed -i "s|^${key}=.*|${key}=${val}|" "$CONF"
+        else
+            echo "${key}=${val}" >> "$CONF"
+        fi
+        echo "OK=$key=$val"
+        return 0
+    fi
     is_int "$val" || { echo "ERR=$key 必须是 0..2147483647 的整数"; exit 1; }
     set -- $(range_of "$key"); min=$1; max=$2
     # is_int 已保证 val <= 2147483647，且 min/max 均为十进制，算术比较不会溢出
@@ -324,7 +371,7 @@ do_set() {
     fi
     ft=$(gv FORCE_TEMP)
     if [[ "$ft" == "1" ]]; then
-        echo "WARN=FORCE_TEMP=1 会把电池温度伪装成 28℃，厂商温控可能被绕过；本模块定位为保留温控，建议设为非 1"
+        echo "WARN=FORCE_TEMP=1 会把电池温度伪装成 28℃，厂商温控可能被绕过；本模块定位为保留厂商温控配置，建议设为非 1"
     fi
 }
 
@@ -339,8 +386,14 @@ write_conf() {
         case "$k" in [A-Z]*) ;; *) continue ;; esac
         case "$k" in *[!A-Z_0-9]*) continue ;; esac
         known_key "$k" || { echo "ERR=未知配置项 $k"; rm $tmp 2>/dev/null; exit 1; }
-        [[ "$k" == FORCE_TEMP && "$v" != 0 ]] && { echo 'ERR=FORCE_TEMP 必须为 0'; rm $tmp 2>/dev/null; exit 1; }
-        # 旧配置字符串键走专门校验，其余必须整数
+        # FAKE_ZONES 字符串键走专门校验，其余必须整数
+        if [[ "$k" == FAKE_ZONES ]]; then
+            case "$v" in
+                auto) : ;;
+                ''|*[!0-9,]*) echo "ERR=FAKE_ZONES 非法取值: $v"; rm $tmp 2>/dev/null; exit 1 ;;
+            esac
+            continue
+        fi
         is_int "$v" || { echo "ERR=$k 非法取值: $v"; rm $tmp 2>/dev/null; exit 1; }
         set -- $(range_of "$k")
         # is_int 已保证 v<=2147483647，此处算术比较不会溢出
@@ -348,9 +401,6 @@ write_conf() {
             echo "ERR=$k 允许范围 $1..$2，收到 $v"; rm $tmp 2>/dev/null; exit 1
         fi
     done < "$tmp"
-    for _safe_key in FORCE_TEMP; do
-        grep -qx "${_safe_key}=0" "$tmp" || { echo "ERR=${_safe_key} 必须存在且为 0"; rm "$tmp" 2>/dev/null; exit 1; }
-    done
     if [[ -f $CONF ]]; then
         n=$(grep -c '^[A-Z][A-Z_0-9]*=' "$tmp")
         [[ $n -lt 8 ]] && { echo "ERR=有效配置行过少($n)，已放弃写入以免损坏配置"; rm $tmp 2>/dev/null; exit 1; }

@@ -7,9 +7,18 @@ until [[ "$(getprop service.bootanim.exit)" == "1" ]]; do
 done
 echo "手机启动完毕" >> /data/adb/turbo-charge/log.txt
 echo "" >> /data/adb/turbo-charge/log.txt
+# [已修改] 保留厂商温控配置：不再清空/锁定 /data/vendor/thermal
+# [已修改][自愈] 解锁可能被原版模块 chattr +i 锁死的温控策略目录，让厂商温控能正常读写
+if [[ -d /data/vendor/thermal ]]; then
+    chattr -i /data/vendor/thermal 2>/dev/null
+    chattr -i /data/vendor/thermal/config 2>/dev/null
+fi
 nohup ${MODDIR}/turbo-charge > /dev/null 2>&1 &
 sleep 1
 first_process=$(ps -eo comm,pid | grep "turbo-charge" | awk '{print $2}')
 nohup ${MODDIR}/turbo-charge >> /data/adb/turbo-charge/log.txt 2>&1 &
 sleep 60
 [[ -n "${first_process}" ]] && kill ${first_process}
+
+# [已修改] 亮屏满血充电: 温度伪装+真实温度关断看门狗
+nohup ${MODDIR}/fake_charge.sh > /dev/null 2>&1 &

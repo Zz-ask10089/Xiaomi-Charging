@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>充电加速 · WebUI 1.0</title>
+<title>充电加速 · 保留厂商温控配置版</title>
 <style>
 :root{
   --bg:#070b12; --card:#111823; --card2:#18212e; --line:#232f3f;
@@ -101,13 +101,13 @@ code{font-family:var(--mono);font-size:.93em;background:var(--card2);border:1px 
 .hero .c{margin-top:7px;font-size:12px;color:var(--tx3);font-variant-numeric:tabular-nums}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.err{color:var(--err)}
 /* --- 实时曲线 --- */
-.curve{padding:12px 10px 0}
-.curve svg{display:block;width:100%;height:auto;aspect-ratio:620/220;min-height:210px;max-height:300px}
+.curve{padding:10px 8px 0}
+.curve svg{display:block;width:100%;height:150px}
 .curve .cvP{fill:none;stroke:var(--ac);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 .curve .cvT{fill:none;stroke:var(--warn);stroke-width:1.6;stroke-dasharray:4 3}
 .curve .cvZ{stroke:var(--line);stroke-width:1}
-.curve .cvt{font-size:14px;fill:var(--tx3)}
-.curve .cvt2{font-size:14px;fill:var(--warn)}
+.curve .cvt{font-size:11px;fill:var(--tx3)}
+.curve .cvt2{font-size:11px;fill:var(--warn)}
 .sw{position:relative;width:48px;height:28px;flex:0 0 auto;margin-top:4px}
 .sw input{opacity:0;width:0;height:0;position:absolute}
 .sw i{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:.2s}
@@ -187,7 +187,7 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
 <div class="wrap">
   <div class="head">
     <span class="logo"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg></span>
-    <h1>充电加速 <span class="badge">WebUI</span> <span class="badge g">1.0</span></h1>
+    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">v13</span></h1>
   </div>
   <div class="sub">配置 <code>/data/adb/turbo-charge/option.txt</code> · 改动实时生效，无需重启 · 状态每秒刷新</div>
   <div id="bridge" class="bar e" hidden></div>
@@ -208,15 +208,15 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
     </div>
     <div class="sec">实时曲线 · 近 2 分钟</div>
     <div class="card">
-      <div class="curve"><svg id="cvSvg" viewBox="0 0 620 220" preserveAspectRatio="xMidYMid meet">
-        <line class="cvZ" x1="44" y1="196" x2="612" y2="196"/>
+      <div class="curve"><svg id="cvSvg" viewBox="0 0 620 150" preserveAspectRatio="none">
+        <line class="cvZ" x1="44" y1="130" x2="612" y2="130"/>
         <path class="cvP" id="cvP" d=""/>
         <path class="cvT" id="cvT" d="" hidden/>
-        <text class="cvt" id="cvA0" x="2" y="22"></text>
-        <text class="cvt" id="cvA1" x="2" y="108"></text>
-        <text class="cvt" id="cvA2" x="2" y="202"></text>
-        <text class="cvt2" id="cvB0" x="618" y="22" text-anchor="end"></text>
-        <text class="cvt2" id="cvB1" x="618" y="202" text-anchor="end" hidden></text>
+        <text class="cvt" id="cvA0" x="2" y="16"></text>
+        <text class="cvt" id="cvA1" x="2" y="76"></text>
+        <text class="cvt" id="cvA2" x="2" y="134"></text>
+        <text class="cvt2" id="cvB0" x="618" y="16" text-anchor="end"></text>
+        <text class="cvt2" id="cvB1" x="618" y="134" text-anchor="end" hidden></text>
       </svg></div>
       <div class="btns">
         <button id="cvBtnP" onclick="cvToggle('p')">功率 W</button>
@@ -226,9 +226,9 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
     </div>
     <div class="sec">电池与充电</div>
     <div class="card"><div class="grid" id="meters"></div></div>
-    <div class="sec">温控说明</div>
+    <div class="sec">亮屏满血充电（温度伪装）</div>
     <div class="card"><div class="in">
-      <div style="font-size:13px;line-height:1.8;color:var(--tx2)">真实温度与厂商温控保留；主程序按真实传感器温度执行配置限流。</div>
+      <div id="fsCard" style="font-size:13px;line-height:2;color:var(--tx2)">守护进程尚未上报状态（等 3~5 秒；长期如此请检查 <code>/data/adb/turbo-charge/fake_state</code>）</div>
     </div></div>
     <div class="sec">本模块 / 温控体检</div>
     <div class="card">
@@ -247,7 +247,7 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
     <div class="card"><div class="btns pt" id="presetRow"></div></div>
     <div class="sec">核心</div>
     <div class="card"><div id="g-core"></div></div>
-    <div class="sec">模块自带温控（限流）</div>
+    <div class="sec">模块自带温控（限流） · 亮屏满血</div>
     <div class="card"><div id="g-temp"></div></div>
     <div class="sec">阶梯式充电 / 电量控制</div>
     <div class="card"><div id="g-other"></div></div>
@@ -256,7 +256,7 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
     </div></div>
   </section>
   <section id="p-r" hidden>
-    <div class="bar w">直接编辑文件原文。后端逐行校验白名单、整数与取值范围，否则整次写入拒绝。</div>
+    <div class="bar w">直接编辑文件原文。后端逐行校验：白名单内、整数（FAKE_ZONES 除外）、且在允许范围内，否则整次写入拒绝。</div>
     <div class="card"><div class="in">
       <textarea id="raw" spellcheck="false"></textarea>
       <div class="btns" style="padding:12px 0 0">
@@ -293,7 +293,7 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
       <div class="btns" style="padding:12px 0 0"><button class="p" onclick="loadLog()">刷新</button></div>
     </div></div>
   </section>
-  <div class="foot">基于「充电加速」模块（作者 酷安@诺鸡鸭，AGPLv3）的保留温控改版<br>不屏蔽任何系统温控文件 · 对温控策略目录只做只读检查</div>
+  <div class="foot">基于「充电加速」原作（酷安@诺鸡鸭，AGPLv3）；二改：酷安@都可以123<br>保留厂商温控配置 · 不屏蔽系统温控文件 · 对温控策略目录只做只读检查</div>
 </div>
 <script>
 'use strict';
@@ -371,6 +371,8 @@ function quiet(p){ return p.catch(function(){}); }
 var ITEMS=[
  {k:'CYCLE_TIME',g:'core',t:'num',n:'轮询间隔',u:'秒',min:1,max:3600,
   d:'主程序复查并下发配置的周期。默认 1；设太大容易抢充电协议导致反复断充。'},
+ {k:'FORCE_TEMP',g:'core',t:'sw',n:'伪装电池温度为 28℃',
+   d:'开启相当于绕过厂商温控，与本模块「保留厂商温控配置」定位冲突，建议保持关闭。机身 ≥45℃ 时程序会自行恢复真实温度。'},
  {k:'CURRENT_MAX',g:'core',t:'num',n:'上报的最大充电电流',u:'μA',min:0,max:2147483647,feat:'feat_current',
   d:'依赖 constant_charge_current_max / fast_charge_current / thermal_input_current 节点。'},
  {k:'BYPASS_CHARGE',g:'core',t:'sw',n:'“伪”旁路供电',feat:'feat_bypass',
@@ -384,6 +386,14 @@ var ITEMS=[
   d:'默认 2000000 = 2A。'},
  {k:'RECHARGE_TEMP',g:'temp',t:'num',n:'恢复快充温度',u:'℃',min:10,max:70,feat:'feat_recharge_temp',
   d:'降到此温度以下恢复满电流，必须小于限流触发温度，否则会来回抖动。默认 45。'},
+ {k:'FAKE_TEMP',g:'temp',t:'num',n:'⭐ 亮屏满血·伪装温度',u:'℃',min:0,max:35,
+  d:'把机身类传感器伪装成此温度以解锁 9A 满血档。0=关闭本功能。真实电池温度不伪装，由下面阈值保护。'},
+ {k:'FAKE_CUTOFF',g:'temp',t:'num',n:'亮屏满血·过热关断阈值',u:'℃',min:30,max:60,
+  d:'真实电池温度≥此值立即撤除伪装并推送系统通知。建议 45（厂商降流线），保守 43，激进不超 48。长期 >45℃ 电池老化明显加快。'},
+ {k:'FAKE_RESUME',g:'temp',t:'num',n:'亮屏满血·恢复阈值',u:'℃',min:30,max:60,
+  d:'真实电池温度≤此值且仍在充电时自动恢复伪装。应比关断阈值低 3~5℃（如关 45 设 41）。'},
+ {k:'FAKE_ZONES',g:'temp',t:'txt',n:'亮屏满血·热区编号',
+  d:'auto=开机自动扫描机身/中框类温度传感器（推荐，v12 新增）。若自动发现没找到，可手填逗号分隔编号（如 64,66,59）。状态见「实时状态」页伪装卡片。'},
 
  {k:'STEP_CHARGING_DISABLED',g:'other',t:'sw',n:'关闭阶梯式充电',feat:'feat_step',
   d:'开启=写入 STEP_CHARGING_DISABLED=1。依赖 step_charging_enabled 节点。'},
@@ -399,29 +409,29 @@ var ITEMS=[
 ];
 
 /* 预设方案(v12):一键批量写多项。每项 {key:value}，与 helper 白名单一致。
-  * 保守守护=日常限流; 游戏充电=真实温度限流; 关闭全部=仅保留厂商温控。 */
+ * 保守守护=日常不烫; 满血游戏=亮屏满血全开温和档; 关闭全部=回到纯净保留厂商温控配置。 */
 var PRESETS=[
- {n:'🛡 保守守护',d:'真实温度 · 模块温控 48℃ 限 2A',p:{
-   TEMP_CTRL:'1', TEMP_MAX:'48', HIGHEST_TEMP_CURRENT:'2000000', RECHARGE_TEMP:'43'}},
-  {n:'⚡ 游戏充电',d:'真实温度监测 · 模块温控 48℃限流',p:{
-    TEMP_CTRL:'1', TEMP_MAX:'48'}},
+ {n:'🛡 保守守护',d:'满血伪装关闭 · 模块温控 48℃ 限 2A',p:{
+   FAKE_TEMP:'0', TEMP_CTRL:'1', TEMP_MAX:'48', HIGHEST_TEMP_CURRENT:'2000000', RECHARGE_TEMP:'43'}},
+ {n:'⚡ 满血游戏',d:'伪装 25℃ · 过热 45℃ 关断 · 热区自动发现',p:{
+   FAKE_TEMP:'25', FAKE_CUTOFF:'45', FAKE_RESUME:'41', FAKE_ZONES:'auto', TEMP_CTRL:'1', TEMP_MAX:'52'}},
  {n:'🔋 护电 80%',d:'电量控制: 80% 停充 / 75% 恢复',p:{
    POWER_CTRL:'1', CHARGE_STOP:'80', CHARGE_START:'75'}},
-  {n:'🧊 全功能关闭',d:'仅保留厂商温控，模块功能全关',p:{
-    TEMP_CTRL:'0', POWER_CTRL:'0', STEP_CHARGING_DISABLED:'0', BYPASS_CHARGE:'0'}}
+ {n:'🧊 全功能关闭',d:'仅保留厂商温控，模块功能全关',p:{
+   FAKE_TEMP:'0', TEMP_CTRL:'0', POWER_CTRL:'0', STEP_CHARGING_DISABLED:'0', BYPASS_CHARGE:'0', FORCE_TEMP:'0'}}
 ];
 /* 出厂默认配置全文（与包内 option.txt 同步）——「填入默认配置」按钮使用 */
 var DEFAULT_CONF=[
 '#配置更改实时生效','#CYCLE_TIME必须大于0，其他配置必须大于等于0','#所有配置都必须为整数，且最大可设为2147483647，若超过此值，会出现BUG（具体原因自行百度）','',
 '#循环间隔时间（单位:s）\n#默认为1秒，不建议大于5秒\n#间隔时间越长，程序越省电，但越有可能导致抢充电协议，使得手机疯狂断充','CYCLE_TIME=1','',
-'#保留真实电池温度；强制温度显示固定关闭','FORCE_TEMP=0','',
+'#是否启用强制显示28℃功能（1为启用，其他数字为禁用）','FORCE_TEMP=0','',
 '#最大充电电流（单位:μA）','CURRENT_MAX=50000000','',
 '#是否关闭阶梯式充电（1为关闭）','STEP_CHARGING_DISABLED=0','#是否添加模块温控（1为添加）','TEMP_CTRL=1','#是否添加电量控制（1为添加）','POWER_CTRL=0','',
 '#关闭阶梯式充电的电量阈值','STEP_CHARGING_DISABLED_THRESHOLD=15','',
 '#停止充电的电量阈值','CHARGE_STOP=95','#开始充电的电量阈值','CHARGE_START=80','',
 '#降低充电电流的温度阈值（℃）','TEMP_MAX=52','#高温时的最大充电电流（μA）','HIGHEST_TEMP_CURRENT=2000000','#恢复快充的温度阈值（℃）','RECHARGE_TEMP=45','',
 '#是否启用“伪”旁路供电（1为启用）','BYPASS_CHARGE=0','',
- ''
+'#亮屏满血充电(温度伪装)','FAKE_TEMP=25','#FAKE_CUTOFF: 真实电池温度≥此值时立即关闭伪装(℃)','FAKE_CUTOFF=45','#FAKE_RESUME: 真实电池温度≤此值时重新开启伪装(℃)','FAKE_RESUME=41','#FAKE_ZONES: auto=自动发现机身热区，或手填编号如 64,66,59','FAKE_ZONES=auto',''
 ].join('\n');
 
 function buildUI(){
@@ -666,9 +676,9 @@ function drawCurve(force){
   var pm=8;
   for(var i=0;i<CUR_P.length;i++){ var v=CUR_P[i]||0; if(v>pm) pm=v; }
   if(pm>140) pm=160; else if(pm>70) pm=Math.ceil(pm/20)*20; else pm=Math.ceil(pm/10)*10;
-  var dP=(showP&&CUR_P.length)?pathOf(CUR_P,0,pm,44,612,18,196):'';
+  var dP=(showP&&CUR_P.length)?pathOf(CUR_P,0,pm,44,612,12,130):'';
   camo(dP,'cvP');
-  var dT=(showT&&CUR_T.length)?pathOf(CUR_T,25,55,44,612,18,196):'';
+  var dT=(showT&&CUR_T.length)?pathOf(CUR_T,25,55,44,612,12,130):'';
   camo(dT,'cvT');
   txt('cvA0',pm+'W'); txt('cvA1',Math.round(pm/2)+'W'); txt('cvA2','0');
   txt('cvB0','55℃'); txt('cvB1','25℃');
@@ -676,6 +686,46 @@ function drawCurve(force){
     if(e.dataset.d!==d){ e.setAttribute('d',d); e.dataset.d=d; } }
   function txt(id,v){ var e=document.getElementById(id);
     if(e.textContent!==v) e.textContent=v; }
+}
+
+/* ---------- 亮屏满血状态卡(v12):fs_* 字段来自 fake_state 零 fork 转发 ---------- */
+var FS_LABEL={active:'伪装生效中',hot:'过热关断(已保护)',unplug:'未插电 · 已摘除',
+  wait:'等待恢复(温度高于恢复阈值)',disabled:'功能已关闭(FAKE_TEMP=0)',
+  no_zone:'未发现可用热区',mount_fail:'挂载失败(需 root/SELinux 检查)',unknown:'未知'};
+/* 事件尾部只有 full 通道带(ev_*)。1s lite 渲染不带 → 若直接拼进 innerHTML,
+ * 事件块会每 5 秒闪一次(lite 抹掉/full 加回)。缓存最近一次 full 的尾部,lite 复用。 */
+var FS_EV_HTML='';
+function renderFake(m){
+  var box=document.getElementById('fsCard'); if(!box) return;
+  var st=m.fs_state||'', rsn=m.fs_reason||'unknown';
+  if(m.ev_0!==undefined){
+    var evs=[];
+    for(var i=0;i<8;i++){ if(m['ev_'+i]!==undefined) evs.push(esc(m['ev_'+i])); }
+    FS_EV_HTML = evs.length ? '<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px">'+
+      '<div class="dim" style="margin-bottom:2px">最近事件</div>'+
+      evs.map(function(x){return '<div style="font:11px/1.8 var(--mono);color:var(--tx3);word-break:break-all">'+x+'</div>';}).join('')+'</div>' : '';
+  }
+  if(!m.fs_state && !m.fs_reason){
+    if(box.dataset.v!=='none'){ box.dataset.v='none';
+      box.innerHTML='<span class="dim">守护进程尚未上报状态（等 3~5 秒；长期如此说明 fake_charge.sh 没在跑，看「运行日志」）</span>'; }
+    return;
+  }
+  var b01=m.fs_batt01; var bt=(b01&&/^-?[0-9]+$/.test(b01))?(Number(b01)/10).toFixed(1)+'℃':'--';
+  var pill = st==='on' ? '<span class="pill on">● 生效中</span>'
+           : (rsn==='hot' ? '<span class="pill hot">● 过热保护</span>'
+           : '<span class="pill off">● 未生效</span>');
+  var h='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+pill+
+    '<b style="font-size:15px">'+esc(FS_LABEL[rsn]||rsn)+'</b></div>'+
+    '<div style="margin-top:6px;font-size:12.5px;line-height:1.9;color:var(--tx2)">'+
+    '伪装 <b>'+esc(m.fs_fake_temp||'25')+'℃</b> · 真实电池 <b class="'+(bt!=='--'?'':'dim')+'">'+bt+'</b>'+
+    ' · ⛔'+esc(m.fs_cutoff||'45')+'℃ / ▶'+esc(m.fs_resume||'41')+'℃<br>'+
+    '热区 <code>'+esc(m.fs_zones||'-')+'</code>'+(m.fs_zone_types?'（'+esc(m.fs_zone_types)+'）':'')+
+    (m.fs_cutoffs&&Number(m.fs_cutoffs)>0?' · 累计过热关断 <b class="warn">'+esc(m.fs_cutoffs)+'</b> 次':'')+
+    '<div class="dim" style="margin-top:2px">上报于 '+esc(m.fs_ts||'-')+'</div></div>';
+  /* 事件尾部:用缓存的 full 通道结果拼进同一 HTML;fake_state 节流落盘,
+   * 状态不变时 sig 恒定,每 5 秒的 full 也不会重建 DOM */
+  var sig=h+FS_EV_HTML;
+  if(box.dataset.v!==sig){ box.dataset.v=sig; box.innerHTML=h+FS_EV_HTML; }
 }
 
 /* 两级轮询共用渲染：
@@ -717,7 +767,7 @@ function loadStatus(lite){
 
     var tcls='ok'; if(t!=null){ if(t>=43) tcls='warn'; if(t>=46) tcls='err'; }
     slotSet(slot(MG,'meters','temp'),'电池温度', t==null?'-':(t.toFixed(1)+'<u>℃</u>'), tcls,
-      '真实传感器读数');
+      String(MEM.FORCE_TEMP)==='1'?'FORCE_TEMP=1：该值可能已被伪装':'真实传感器读数');
     var sc=(st==='Charging'?'ok':(st==='Full'?'':'warn'));
     slotSet(slot(MG,'meters','st'),'充电状态','<span class="'+sc+'">'+esc(st)+'</span>','',(m.capacity||'?')+'<u>%</u>');
     var plabel=charging?'充电功率':(st==='Discharging'?'放电功率':'电池功率');
@@ -738,6 +788,7 @@ function loadStatus(lite){
     }
     slotSet(slot(MG,'meters','cyc'),'循环次数',cyc?cyc+'<u>次</u>':'-','',cyc?'来自 cycle_count':'本机未导出');
 
+    renderFake(m);
 
     var pid=m.proc_pid||'none', w=m.verify_thermal_writable;
     if(full){ /* 体检卡/锁定提示/节点区:只吃 full(重活),1s lite 轮询跳过 */
@@ -757,7 +808,7 @@ function loadStatus(lite){
     var NG=[['feat_current','电流限流节点 → 决定 电流上限 / 模块温控 / 旁路供电 是否有效'],
             ['feat_power_ctrl','充电开关节点 → 决定 电量控制 是否有效'],
             ['feat_step','step_charging_enabled → 阶梯式充电'],
-            ['feat_temp_ctrl','温度传感器和电流控制节点 → 模块温控限流']];
+            ['feat_force_temp','温度传感节点 → 伪装温度 / 温度显示']];
     var n=document.getElementById('nodes'); n.innerHTML='';
     NG.forEach(function(p){
       var hit=(m[p[0]]==='1');

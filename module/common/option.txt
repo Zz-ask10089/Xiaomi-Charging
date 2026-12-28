@@ -19,6 +19,7 @@ CURRENT_MAX=50000000
 #是否关闭阶梯式充电（1为关闭，其他数字为不关闭）
 STEP_CHARGING_DISABLED=0
 #是否添加温控（1为添加，其他数字为不添加）
+#注意：本版保留厂商温控配置，但热区伪装等行为仍可能影响温控判断；这里建议保持1，否则只剩厂商温控一层保护
 TEMP_CTRL=1
 #是否添加电量控制（1为添加，其他数字为不添加）
 POWER_CTRL=0
@@ -49,3 +50,15 @@ RECHARGE_TEMP=45
 #未经完全测试，如果日志没有提示该功能失效且开启后无效，请及时前往Github进行反馈
 #开启后请配置/data/adb/turbo-charge/bypass_charge.txt文件
 BYPASS_CHARGE=0
+
+#亮屏满血充电(温度伪装)
+#FAKE_TEMP: 伪装温度(℃)，0=关闭功能
+FAKE_TEMP=25
+#FAKE_CUTOFF: 真实电池温度≥此值时立即关闭伪装(℃)，用户自选
+FAKE_CUTOFF=45
+#FAKE_RESUME: 真实电池温度≤此值时重新开启伪装(℃)，应比CUTOFF低3~5度
+FAKE_RESUME=41
+#FAKE_ZONES: 温度伪装挂载的热区编号，逗号分隔
+#auto=开机自动扫描机身/中框类温度传感器(lcd_therm/sm_therm/skin/quiet等)，推荐
+#如果自动发现没找到或挂错，可手填编号(如 64,66,59)；改后 3 秒内热重载
+FAKE_ZONES=auto

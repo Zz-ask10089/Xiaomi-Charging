@@ -89,7 +89,7 @@ print_info()
     ui_print " "
     ui_print " ********************************************************"
     ui_print " "
-    ui_print " ！！！如果安装模块后卡开机，请删除模块目录下的system文件夹！！！"
+    ui_print " - 本版本为“保留厂商温控配置”版：不屏蔽、不删除系统温控配置"
     ui_print " "
     ui_print " ！！！卸载模块请务必在Magisk中卸载！！！"
     ui_print " ！！！或手动执行模块目录下的uninstall.sh文件后再删除模块目录！！！"
@@ -97,8 +97,8 @@ print_info()
     ui_print " ********************************************************"
     ui_print " "
     ui_print " -      ↓模块介绍↓"
-    ui_print " - 保留真实电池温度与厂商温控；温度限流读取真实传感器"
-    ui_print " - 按配置调整充电电流；本机支持情况以节点检测为准"
+    ui_print " - 保留厂商温控配置；充电时持续修改电池温度，让系统认为电池温度一直是28℃（FORCE_TEMP 可关）"
+    ui_print " - 持续修改充电电流，以达到最快充电速度"
     ui_print " - 可选添加温控，若添加，默认当手机温度高于52℃时最高充电电流限制为2A"
     ui_print " - 可选添加电量控制，若添加，默认电量到达95%时断电，小于等于80%时恢复充电"
     ui_print " - 可选是否关闭阶梯式充电，若选是，默认电量大于15%时关闭阶梯式充电，电量小于等于15%时开启阶梯式充电"
@@ -139,12 +139,19 @@ on_install()
         check_old_option TEMP_CTRL POWER_CTRL STEP_CHARGING_DISABLED_THRESHOLD
         check_old_option CHARGE_STOP CHARGE_START TEMP_MAX HIGHEST_TEMP_CURRENT
         check_old_option RECHARGE_TEMP BYPASS_CHARGE
+        check_old_option FAKE_TEMP FAKE_CUTOFF FAKE_RESUME
+        # FAKE_ZONES 是字符串值(auto 或编号列表)，不走纯数字校验，原样保留
+        OLD_FZ=$(grep '^FAKE_ZONES=' /data/adb/turbo-charge/option.txt 2>/dev/null | tail -1 | sed 's/^FAKE_ZONES=//')
+        if [[ -n "${OLD_FZ}" ]]; then
+            ui_print "  - FAKE_ZONES 的值为${OLD_FZ}，将此值写入新配置文件"
+            sed -i "s/^FAKE_ZONES=.*/FAKE_ZONES=${OLD_FZ}/g" ${TMPDIR}/option.txt
+        fi
     else
         ui_print " 旧配置文件不存在，使用默认配置"
         ui_print "  - 添加温控，当温度高于52℃时限制最高充电电流为2A，低于45℃时恢复"
         ui_print "  - 不添加电量控制"
         ui_print "  - 不关闭阶梯式充电"
-        ui_print "  - 保留真实电池温度与厂商温控"
+        ui_print "  - 启用强制显示28℃功能"
         ui_print "  - 禁用“伪”旁路供电功能"
     fi
     ui_print " "
@@ -162,26 +169,41 @@ on_install()
         ui_print " "
     fi
     cp -af ${TMPDIR}/turbo-charge ${TMPDIR}/module.prop ${TMPDIR}/service.sh ${TMPDIR}/uninstall.sh ${MODPATH}
+    # [新增] 安装 WebUI 后端到运行时路径（前端写死 /data/adb/modules/<id>/webui_helper.sh）
     cp -af ${TMPDIR}/webui_helper.sh ${MODPATH}/webui_helper.sh
+    cp -af ${TMPDIR}/fake_charge.sh ${MODPATH}/fake_charge.sh
+    chmod 0755 ${MODPATH}/fake_charge.sh 2>/dev/null
+    # [新增] 安装 WebUI 前端：${MODPATH}/webroot/index.html
     mkdir -p ${MODPATH}/webroot
     cp -af ${TMPDIR}/webroot/index.html ${MODPATH}/webroot/index.html
-    chmod 0755 ${MODPATH}/webui_helper.sh
-    chmod 0644 ${MODPATH}/webroot/index.html
+    chmod 0644 ${MODPATH}/webui_helper.sh ${MODPATH}/webroot/index.html 2>/dev/null
+    [[ -s ${MODPATH}/webui_helper.sh ]] || ui_print " ！警告：webui_helper.sh 安装失败，WebUI 将无法使用"
+    [[ -s ${MODPATH}/webroot/index.html ]] || ui_print " ！警告：webroot/index.html 安装失败，WebUI 将无法使用"
+
     [[ ! -d /data/adb/turbo-charge ]] && mkdir -p /data/adb/turbo-charge
     cp -af ${TMPDIR}/option.txt ${TMPDIR}/bypass_charge.txt /data/adb/turbo-charge
-    # Keep real battery temperature; do not inherit a previous FORCE_TEMP=1 setting.
-    sed -i 's/^FORCE_TEMP=.*/FORCE_TEMP=0/' /data/adb/turbo-charge/option.txt
-    # Remove retired derivative-only keys from older installs.
-    sed -i '/^FAKE_TEMP=/d; /^FAKE_CUTOFF=/d; /^FAKE_RESUME=/d; /^FAKE_ZONES=/d' /data/adb/turbo-charge/option.txt
+    # [已修改] 保留厂商温控配置：不再用空文件屏蔽 /system/vendor 下的 thermal*/powerhint* 等配置，
+    # [已修改] 也不再锁定 /data/vendor/thermal，系统厂商温控策略保持原样生效。
+    # [已修改][自愈] 解锁温控策略目录（从原版模块升级时，它可能被 chattr +i 锁死）
+    if [[ -d /data/vendor/thermal ]]; then
+        chattr -i /data/vendor/thermal 2>/dev/null
+        chattr -i /data/vendor/thermal/config 2>/dev/null
+        ui_print " 已解锁 /data/vendor/thermal 温控策略目录"
+    fi
 }
 
 set_permissions()
 {
     set_perm_recursive  ${MODPATH}  0  0  0755  0777
     set_perm_recursive  /data/adb/turbo-charge  0  0  0755  0777
+    # [新增] set_perm_recursive 会把文件统一提到 0777，这里把 WebUI 文件回正
+    chmod 0755 ${MODPATH}/webui_helper.sh 2>/dev/null
+    chmod 0644 ${MODPATH}/webroot/index.html 2>/dev/null
+    chmod 0755 ${MODPATH}/webroot 2>/dev/null
 }
 
-unzip -oj "${ZIPFILE}" module.prop 'common/*' webui_helper.sh -d ${TMPDIR} >&2
+unzip -oj "${ZIPFILE}" module.prop 'common/*' -d ${TMPDIR} >&2
+# [新增] WebUI 前端单独解出并保留 webroot/ 目录结构（上面的 -j 会丢目录层级）
 unzip -o "${ZIPFILE}" 'webroot/*' -d ${TMPDIR} >&2
 print_modname
 check_file
