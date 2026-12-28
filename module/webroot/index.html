@@ -102,7 +102,7 @@ code{font-family:var(--mono);font-size:.93em;background:var(--card2);border:1px 
 .ok{color:var(--ok)}.warn{color:var(--warn)}.err{color:var(--err)}
 /* --- 实时曲线 --- */
 .curve{padding:10px 8px 0}
-.curve svg{display:block;width:100%;height:150px}
+.curve svg{display:block;width:100%;height:220px}
 .curve .cvP{fill:none;stroke:var(--ac);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 .curve .cvT{fill:none;stroke:var(--warn);stroke-width:1.6;stroke-dasharray:4 3}
 .curve .cvZ{stroke:var(--line);stroke-width:1}
@@ -217,15 +217,15 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
     </div>
     <div class="sec">实时曲线 · 近 2 分钟</div>
     <div class="card">
-      <div class="curve"><svg id="cvSvg" viewBox="0 0 620 150" preserveAspectRatio="none">
-        <line class="cvZ" x1="44" y1="130" x2="612" y2="130"/>
+      <div class="curve"><svg id="cvSvg" viewBox="0 0 360 210" preserveAspectRatio="xMidYMid meet">
+        <line class="cvZ" x1="50" y1="190" x2="356" y2="190"/>
         <path class="cvP" id="cvP" d=""/>
         <path class="cvT" id="cvT" d="" hidden/>
-        <text class="cvt" id="cvA0" x="2" y="16"></text>
-        <text class="cvt" id="cvA1" x="2" y="76"></text>
-        <text class="cvt" id="cvA2" x="2" y="134"></text>
-        <text class="cvt2" id="cvB0" x="618" y="16" text-anchor="end"></text>
-        <text class="cvt2" id="cvB1" x="618" y="134" text-anchor="end" hidden></text>
+        <text class="cvt" id="cvA0" x="2" y="20"></text>
+        <text class="cvt" id="cvA1" x="2" y="105"></text>
+        <text class="cvt" id="cvA2" x="2" y="204"></text>
+        <text class="cvt2" id="cvB0" x="358" y="20" text-anchor="end"></text>
+        <text class="cvt2" id="cvB1" x="358" y="204" text-anchor="end" hidden></text>
       </svg></div>
       <div class="btns">
         <button id="cvBtnP" onclick="cvToggle('p')">功率 W</button>
@@ -710,15 +710,32 @@ function strategyOf(st,t,amps,cap){
  * 每秒从 st 采样 (功率,温度)，环形缓冲 120 点(2 分钟)。
  * 每 15s 自动重标定 Y 轴;path d 是字符串,值没变不写 DOM。 */
 var CUR_P=[], CUR_T=[], CUR_MAX=120;
-/* 初始两线都关,boot 时调 cvToggle('p') 打开功率线 */
-var CV={p:false,t:false};
+/* 默认显示功率；记住曲线开关，页面重开后无需重新点温度。 */
+var CV={p:true,t:false};
+function saveCurvePrefs(){
+  try{ localStorage.setItem('xiaomiChargingCurvePrefs',JSON.stringify(CV)); }catch(e){}
+}
+function loadCurvePrefs(){
+  try{
+    var p=JSON.parse(localStorage.getItem('xiaomiChargingCurvePrefs')||'null');
+    if(p&&typeof p==='object'){
+      CV.p=(typeof p.p==='boolean')?p.p:true;
+      CV.t=(typeof p.t==='boolean')?p.t:false;
+    }
+  }catch(e){}
+  document.getElementById('cvP').hidden=!CV.p;
+  document.getElementById('cvT').hidden=!CV.t;
+  document.getElementById('cvBtnP').className=CV.p?'p':'';
+  document.getElementById('cvBtnT').className=CV.t?'p':'';
+  cvB0(); drawCurve(true);
+}
 function cvToggle(which){
   CV[which]=!CV[which];
   document.getElementById('cvP').hidden=!CV.p;
   document.getElementById('cvBtnP').className=CV.p?'p':'';
   document.getElementById('cvT').hidden=!CV.t;
   document.getElementById('cvBtnT').className=CV.t?'p':'';
-  cvB0(); drawCurve(true);
+  saveCurvePrefs(); cvB0(); drawCurve(true);
 }
 function cvB0(){ var e=document.getElementById('cvT');
   document.getElementById('cvB1').hidden=!(CV.t && e && !e.hidden); }
@@ -751,9 +768,9 @@ function drawCurve(force){
   var pm=8;
   for(var i=0;i<CUR_P.length;i++){ var v=CUR_P[i]||0; if(v>pm) pm=v; }
   if(pm>140) pm=160; else if(pm>70) pm=Math.ceil(pm/20)*20; else pm=Math.ceil(pm/10)*10;
-  var dP=(showP&&CUR_P.length)?pathOf(CUR_P,0,pm,44,612,12,130):'';
+  var dP=(showP&&CUR_P.length)?pathOf(CUR_P,0,pm,50,356,20,190):'';
   camo(dP,'cvP');
-  var dT=(showT&&CUR_T.length)?pathOf(CUR_T,25,55,44,612,12,130):'';
+  var dT=(showT&&CUR_T.length)?pathOf(CUR_T,25,55,50,356,20,190):'';
   camo(dT,'cvT');
   txt('cvA0',pm+'W'); txt('cvA1',Math.round(pm/2)+'W'); txt('cvA2','0');
   txt('cvB0','55℃'); txt('cvB1','25℃');
@@ -960,7 +977,7 @@ window.addEventListener('error',function(e){
 });
 
 buildUI();
-cvToggle('p');
+loadCurvePrefs();
 if(!BRIDGE){
   var b=document.getElementById('bridge'); b.hidden=false; b.className='bar e';
   b.innerHTML='⚠ 未检测到 root 桥接（已探测 <code>window.ksu</code> / <code>window.ksuApp</code> / <code>window.apatch</code>）。请在 <b>KernelSU / APatch 管理器</b>的模块详情页打开本页面，不要用系统浏览器直接访问。';
