@@ -2,6 +2,12 @@
 
 二改作者：酷安@都可以123。上游原作：酷安@诺鸡鸭 / `chase535/turbo-charge`。
 
+## 1.07（versionCode 1007）
+
+- 修复实时功率/温度曲线在手机屏幕上被非等比拉伸的问题，瓦数刻度文字不再横向压缩。
+- 记住功率与温度曲线的显示选择，重新打开 WebUI 后沿用上次设置。
+- WebUI、模块元数据及更新清单版本升级为 1.07 / `versionCode=1007`。
+
 - 集成上游 FreePPS ARM64 二进制及 `action.sh`，默认启用并支持模块详情页手动切换 PPS 锁定状态。
 - 致谢补充：FreePPS 项目作者 GitHub@Seyud、原模块作者酷安@瓦力喀，以及提供节点与测试经验的酷安@低线阻狂魔、酷安@花橋桥。
 
@@ -9,7 +15,7 @@
 
 - 集成上游 FreePPS ARM64 二进制，适配状态路径到 `/data/adb/turbo-charge/ps`。
 - 新增 `action.sh` 和 WebUI“切换 FreePPS”按钮，可不重启切换 PPS 锁定状态。
-- PPS 切换时同步更新主模块 `module.prop` 描述，显示 `[FreePPS ON]` / `[FreePPS OFF]` 状态。
+- PPS 切换时同步更新主模块 `module.prop` 描述，显示 `[✅锁定PPS支持⚡]` / `[⏸️PPS已暂停💤]` 状态。
 - WebUI 版本显示和更新清单升级为 1.06 / `versionCode=1006`。
 - 保留 FreePPS 开关同步 module.prop 状态、上游状态文字、WebUI FreePPS 专属卡和更新日志展示。
 - 新增 FreePPS 状态/节点/进程反馈，以及只读兼容性诊断页。
@@ -20,6 +26,13 @@
 - 更新清单提供版本号、Release 页面、安装包链接和更新日志文本；页面比较版本并显示日志。
 - `updateJson` 字段与管理器原生更新源配置保留。
 - 按需求移除 WebUI 参数页的预设方案区、预设数据及一键批量写入逻辑；单项参数编辑和配置原文编辑保留。
+
+## 1.05（versionCode 1005）
+
+- FreePPS 开关启用时，`module.prop` 显示 `[✅锁定PPS支持⚡]`。
+- FreePPS 开关暂停时，`module.prop` 显示 `[⏸️PPS已暂停💤]`。
+- 状态同步适用于模块详情页 `action.sh` 和 WebUI 开关。
+- 版本：1.05；versionCode：1005。
 
 ### 版本整理
 - 模块显示版本统一为 `1.0`，模块版本代码更新为 `1001`。
