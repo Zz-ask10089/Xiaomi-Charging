@@ -4,5 +4,5 @@
   "zipUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/download/v1.09/Xiaomi-Charging-V1.09.zip",
   "releaseUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/tag/v1.09",
   "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog.md",
-  "changelogText": "当前最新版本：1.09\n1.09：新增充电会话历史记录，支持电量变化/持续时长、百分比筛选、单条删除与清空。"
+  "changelogText": "当前版本：1.09\n1.09：新增充电会话历史记录，支持电量变化/持续时长、百分比筛选、单条删除与清空。"
 }
