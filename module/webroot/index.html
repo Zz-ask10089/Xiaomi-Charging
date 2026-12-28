@@ -188,12 +188,12 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
 <div class="wrap">
   <div class="head">
     <span class="logo"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg></span>
-    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">V1.05</span></h1>
+    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">V1.06</span></h1>
   </div>
   <div class="sub">配置 <code>/data/adb/turbo-charge/option.txt</code> · 改动实时生效，无需重启 · 状态每秒刷新</div>
   <div class="card"><div class="in">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div><b>版本更新</b><div class="dim" id="updateResult">当前版本 1.05 · 可检查 GitHub Releases</div></div>
+      <div><b>版本更新</b><div class="dim" id="updateResult">当前版本 1.06 · 可检查 GitHub Releases</div></div>
       <div class="btns" style="padding:0"><button class="p" id="checkUpdateBtn" onclick="checkUpdate()">检查更新</button></div>
     </div>
     <div class="update-log" id="updateChangelog" hidden></div>
@@ -207,6 +207,7 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
     <div class="tab" data-t="b">旁路供电名单</div>
     <div class="tab" data-t="p">真旁路检测</div>
     <div class="tab" data-t="l">运行日志</div>
+    <div class="tab" data-t="bk">配置备份</div>
   </div>
   <section id="p-s">
     <div class="card hero">
@@ -236,7 +237,7 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
     <div class="card"><div class="grid" id="meters"></div></div>
     <div class="sec">FreePPS 公版协议</div>
     <div class="card"><div class="in" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div><b>FreePPS 锁定</b><div class="dim">暂停后交由系统和厂商协议自行协商</div></div>
+      <div><b>FreePPS 锁定</b><div class="dim" id="ppsState">正在读取状态…</div></div>
       <button class="p" id="freePpsBtn" onclick="toggleFreePPS()">切换 FreePPS</button>
     </div></div>
     <div class="sec">亮屏满血充电（温度伪装）</div>
@@ -253,6 +254,11 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
     </div>
     <div class="card"><div class="in"><h2>本机功能可用性（实测节点）</h2>
       <div id="nodes" style="font-size:12.5px;color:var(--tx2);line-height:1.9"></div></div></div>
+    <div class="card"><div class="in"><h2>兼容性诊断</h2>
+      <div class="dim">节点存在不等于功能已验证；诊断只读，不写入 sysfs。</div>
+      <pre class="log" id="diag">尚未检测</pre>
+      <div class="btns" style="padding:12px 0 0"><button onclick="loadDiag()">运行诊断</button></div>
+    </div></div>
   </section>
   <section id="p-c" hidden>
     <div class="bar i">开关与数值改动即写入生效文件；写入前自动备份为 <code>option.txt.operit-bak</code>。灰色项代表本机缺少对应 sysfs 节点，改值无效。</div>
@@ -275,6 +281,17 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
         <button onclick="loadConf()">重新读取</button>
         <button onclick="restoreDefault()">填入默认配置</button>
         <button onclick="location.reload()">重载界面</button>
+      </div>
+    </div></div>
+  </section>
+  <section id="p-bk" hidden>
+    <div class="bar i">保存当前配置快照，或恢复历史快照。恢复前会自动再备份当前配置；最多保留 20 份。</div>
+    <div class="card"><div class="in">
+      <h2>配置备份与恢复</h2>
+      <div id="backupList" class="dim">正在读取备份…</div>
+      <div class="btns" style="padding:12px 0 0">
+        <button class="p" onclick="backupNow()">立即备份</button>
+        <button onclick="loadBackups()">刷新备份列表</button>
       </div>
     </div></div>
   </section>
@@ -324,7 +341,7 @@ var BRIDGE=(function(){
   return null;
 })();
 var _cbSeq=0;
-var CURRENT_VERSION='1.05';
+var CURRENT_VERSION='1.06';
 var RELEASE_MANIFEST='https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update.json';
 function versionParts(v){
   var s=String(v||'').trim().replace(/^[vV]/,'');
@@ -345,7 +362,7 @@ function checkUpdate(){
   fetch(RELEASE_MANIFEST,{cache:'no-store'})
     .then(function(r){if(!r.ok)throw new Error('GitHub 返回 HTTP '+r.status);return r.json();})
     .then(function(rel){
-      if(!rel||!rel.version||!rel.zipUrl)throw new Error('更新清单信息不完整');
+      if(!rel||!rel.version||!rel.versionCode||!rel.zipUrl||!rel.changelog)throw new Error('更新清单缺少 version/versionCode/zipUrl/changelog 字段');
       var latest=String(rel.version).replace(/^[vV]/,'');
       var cmp=compareVersions(latest,CURRENT_VERSION);
       var line='当前版本 '+CURRENT_VERSION+' · 最新版本 '+latest;
@@ -361,7 +378,12 @@ function checkUpdate(){
       }else if(cmp===0){box.textContent=line+' · 已是最新版本';}
       else{box.textContent=line+' · 当前版本高于最新 Release';}
     })
-    .catch(function(e){box.textContent='检查失败：'+(e&&e.message?e.message:'网络或 GitHub API 不可用');})
+    .catch(function(e){
+      box.textContent='检查失败：'+(e&&e.message?e.message:'未知错误');
+      var log=document.getElementById('updateChangelog');
+      log.textContent='检查 URL：'+RELEASE_MANIFEST+'\n请确认网络可访问 raw.githubusercontent.com；如果返回 HTTP 403/404，检查公开 update.json 权限和路径。';
+      log.hidden=false;
+    })
     .then(function(){btn.disabled=false;});
 }
 function toggleFreePPS(){
@@ -369,9 +391,52 @@ function toggleFreePPS(){
   btn.disabled=true;
   exec('sh '+HELPER+' freepps_toggle').then(function(r){
     var out=(r.stdout||'').trim();
-    toast(out||'FreePPS 状态已切换',r.code===0?'i':'e');
+    if(r.code!==0) throw new Error((r.stderr||out||'action.sh 返回错误码 '+r.code).trim());
+    toast(out||'FreePPS 状态已切换', 'i');
+    return loadFreePPSStatus();
   }).catch(function(e){toast('⚠ '+esc(e&&e.message?e.message:e),'e');})
     .then(function(){btn.disabled=false;});
+}
+function loadFreePPSStatus(){
+  return sh('freepps_status').then(function(t){
+    var o=kv(t), en=o.pps_enabled==='1';
+    var text=(en?'已启用 · 锁定 PPS':'已暂停 · 放行给系统/厂商协议')+
+      ' · 进程 '+(o.pps_process||'未知')+
+      ' · QCOM '+(o.pps_node_pd_verifed||'未知')+
+      ' · MTK '+(o.pps_node_usbpd_verifed||'未知');
+    document.getElementById('ppsState').textContent=text;
+    return t;
+  }).catch(function(e){document.getElementById('ppsState').textContent='读取失败：'+(e.message||e);});
+}
+function loadDiag(){
+  var el=document.getElementById('diag'); el.textContent='诊断中…';
+  return sh('diagnose').then(function(t){el.textContent=t||'没有返回诊断数据';})
+    .catch(function(e){el.textContent='诊断失败：'+(e.message||e);});
+}
+function loadBackups(){
+  var boxEl=document.getElementById('backupList'); boxEl.textContent='正在读取…';
+  return sh('backup_list').then(function(t){
+    var o=kv(t), n=parseInt(o.BACKUP_COUNT||'0',10), box=document.createElement('div');
+    if(!n){boxEl.textContent='暂无备份';return;}
+    for(var i=1;i<=n;i++){
+      (function(name){
+        var row=document.createElement('div'); row.className='btns'; row.style.padding='7px 0';
+        var label=el('span','dim',esc(name));
+        var b=document.createElement('button'); b.textContent='恢复此备份';
+        b.onclick=function(){
+          if(!confirm('恢复 '+name+'？当前配置会先自动备份。')) return;
+          sh('restore_backup '+name).then(function(x){toast(esc(x.trim()),'i');return loadConf();})
+            .then(loadBackups).catch(function(e){toast('⚠ '+esc(e.message||e),'e');});
+        };
+        row.appendChild(label); row.appendChild(b); box.appendChild(row);
+      })(o['backup_'+i]);
+    }
+    boxEl.innerHTML=''; boxEl.appendChild(box);
+  }).catch(function(e){boxEl.textContent='读取备份失败：'+(e.message||e);});
+}
+function backupNow(){
+  return sh('backup_now').then(function(t){toast(esc(t.trim()),'i');return loadBackups();})
+    .catch(function(e){toast('⚠ '+esc(e.message||e),'e');});
 }
 function exec(cmd,args){
   return new Promise(function(resolve,reject){
@@ -873,11 +938,13 @@ function loadBypassProbe(){
 /* ---------- tabs & boot ---------- */
 function showTab(k){
   document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('on',x.dataset.t===k); });
-  ['s','c','r','b','p','l'].forEach(function(x){
+  ['s','c','r','b','p','l','bk'].forEach(function(x){
     var s=document.getElementById('p-'+x); if(s) s.hidden=(x!==k);
   });
   if(k==='l') loadLog();
   if(k==='s') loadStatus();
+  if(k==='s') loadFreePPSStatus();
+  if(k==='bk') loadBackups();
   if(k==='b') loadBypass();
   if(k==='p') loadBypassProbe();
   if(k==='r') fitRaw();

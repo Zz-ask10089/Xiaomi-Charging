@@ -1,8 +1,8 @@
 {
-  "version": "1.05",
-  "versionCode": "1005",
-  "zipUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/download/v1.05/Xiaomi-Charging-V1.05.zip",
-  "releaseUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/tag/v1.05",
-  "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog-v1.05.md",
-  "changelogText": "1.05：同步 FreePPS 开关 module.prop 状态显示；V1.04 后续维护版本。"
+  "version": "1.06",
+  "versionCode": "1006",
+  "zipUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/download/v1.06/Xiaomi-Charging-V1.06.zip",
+  "releaseUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/tag/v1.06",
+  "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog-v1.06.md",
+  "changelogText": "1.06：新增 FreePPS 诊断、配置备份恢复和更新错误详情。"
 }

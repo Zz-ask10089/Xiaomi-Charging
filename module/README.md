@@ -1,6 +1,6 @@
 # 充电加速（保留厂商温控配置版）
 
-**版本：1.05（versionCode 1005）**
+**版本：1.06（versionCode 1006）**  
 二改作者：酷安@都可以123。基于上游 [`chase535/turbo-charge`](https://github.com/chase535/turbo-charge)（原作：酷安@诺鸡鸭）修改。此版本保留厂商温控配置目录，不再按上游原版方式删除并重建 `/data/vendor/thermal`；但模块仍包含充电电流控制、电池温度上报控制和热区温度伪装等功能，不能据名称理解为所有温控判断始终不受影响。
 
 ## 功能概览
@@ -8,11 +8,14 @@
 - 主程序按配置调整充电电流、温控限流、电量控制及阶梯充电相关行为。是否生效取决于设备暴露的 sysfs 节点和厂商实现。
 - WebUI 可查看充电状态、温度、电压、电流、节点可用性、日志和配置；支持配置校验及只读真旁路节点探测。
 - 页面顶部从仓库根目录 `update.json` 读取最新版及更新日志，避免依赖易触发限流的 GitHub Releases API；需能访问 `raw.githubusercontent.com`。
-- 更新清单发布版本为 1.05（versionCode 1005），日志显示 FreePPS 状态栏同步功能。
+- 更新清单发布版本为 1.06（versionCode 1006），日志说明新增诊断和备份功能。
 - `module.prop` 配置管理器内置更新源 `updateJson`；管理器读取仓库根目录 `update.json` 获取最新版本和安装包链接。
 - `fake_charge.sh` 可自动发现或手动指定热区，向匹配热区挂载伪装温度；按真实电池温度阈值关断和恢复伪装，并记录状态、事件及通知。
 - “伪旁路”不是电池旁路供电，而是尝试降低充电电流。
 - 集成 FreePPS 公版 PPS 支持；模块详情页的“操作”按钮调用 `action.sh`，可在运行中切换 PPS 锁定状态，不需要重启。
+- FreePPS 状态卡显示开关、守护进程和 PPS 节点；兼容性诊断只读汇总关键节点。
+- 配置写入自动快照；配置备份页可手动备份/恢复，恢复前先备份当前配置，最多保留 20 份。
+- 更新检查失败会显示清单 URL、HTTP 状态和具体网络/数据错误。配置写入自动保存快照；配置备份页可手动备份/恢复，恢复前自动备份当前配置，最多保留 20 份。
 
 ## 温控与默认配置说明
 
@@ -51,7 +54,9 @@ WebUI 位于支持模块详情页 WebUI 的 KernelSU/APatch 管理器中；不�
 
 ## FreePPS 开关
 
-模块集成上游 FreePPS 的 ARM64 二进制。服务启动后默认启用 PPS 锁定，模块详情页点击“操作”即可运行 `action.sh`，在启用/暂停之间切换。每次切换会沿用上游原文同步更新主模块 `module.prop` 的描述前缀：启用为 `[✅锁定PPS支持⚡]`，暂停为 `[⏸️PPS已暂停💤]`。管理器刷新模块详情页后即可看到当前状态。开关状态保存在 `/data/adb/turbo-charge/ps/free`。FreePPS 与部分厂商私有 MIPPS 协议可能存在冲突，请按充电器和机型实际情况切换；集成二进制的来源和许可见 `FreePPS-NOTICES`。
+模块集成上游 FreePPS 的 ARM64 二进制。服务启动后默认启用 PPS 锁定，模块详情页点击“操作”即可运行 `action.sh`，在启用/暂停之间切换。每次切换会沿用上游原文同步更新主模块 `module.prop` 的描述前缀：启用为 `[✅锁定PPS支持⚡]`，暂停为 `[⏸️PPS已暂停💤]`。管理器刷新模块详情页后即可看到当前状态。WebUI 状态卡会同时显示 `free` 状态、进程和 PPS 节点存在/可写情况。开关状态保存在 `/data/adb/turbo-charge/ps/free`。FreePPS 与部分厂商私有 MIPPS 协议可能存在冲突，请按充电器和机型实际情况切换；集成二进制的来源和许可见 `FreePPS-NOTICES`。
+
+WebUI 的兼容性诊断页只读检查电池、阶梯充电、温控目录及 FreePPS 节点；“存在/可写”不等于协议已经验证。
 
 ## 致谢
 
@@ -61,11 +66,11 @@ WebUI 对多数配置项设置了白名单与范围校验；直接编辑配置�
 
 ## 修改记录
 
-完整版本说明见 [`Changelog_All.md`](Changelog_All.md)。当前包为 `version=1.05`、`versionCode=1005`；FreePPS 使用上游 ARM64 构建产物，本包未重新编译 turbo-charge 主程序。上游仓库参考快照：`8b855cfbc037a496eff3a9b2144346437a3c83cd`（2026-06-27）。
+完整版本说明见 [`Changelog_All.md`](Changelog_All.md)。当前包为 `version=1.06`、`versionCode=1006`；FreePPS 使用上游 ARM64 构建产物，本包未重新编译 turbo-charge 主程序。上游仓库参考快照：`8b855cfbc037a496eff3a9b2144346437a3c83cd`（2026-06-27）。
 
 ## 上游与许可
 
-上游项目：<https://github.com/chase535/turbo-charge>
+上游项目：<https://github.com/chase535/turbo-charge>  
 上游 README 声明程序遵循 AGPLv3。此改版保留上游来源信息；分发时应同时保留适用许可文本及相应源码/修改信息。仓库内 `LICENSE` 文件随包提供。
 
 上游 README 提到的构建组件包括 aarch64-linux-musl-gcc、mimalloc 与 CMake；本定制包还添加 shell/WebUI 文件。上述说明是项目来源信息，不代表本 ZIP 内每个二进制都已由当前源码重新构建。

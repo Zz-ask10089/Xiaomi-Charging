@@ -325,6 +325,80 @@ log_tail() {
     tail -n $n "$LOG" 2>/dev/null
 }
 
+# Store timestamped configuration backups while retaining the previous .operit-bak too.
+backup_config() {
+    [[ -f $CONF ]] || { echo 'ERR=配置文件不存在'; return 1; }
+    dir=$CONF_DIR/backups
+    mkdir -p "$dir" || { echo 'ERR=无法创建备份目录'; return 1; }
+    stamp=$(date '+%Y%m%d-%H%M%S' 2>/dev/null)
+    [[ -n $stamp ]] || stamp=$(date '+%s')
+    dest=$dir/option-$stamp.txt
+    cp -p "$CONF" "$dest" || { echo 'ERR=配置备份失败'; return 1; }
+    chmod 0600 "$dest" 2>/dev/null
+    # Keep newest 20 snapshots; filenames are generated internally.
+    ls -1t "$dir"/option-*.txt 2>/dev/null | awk 'NR>20' | while IFS= read -r f; do rm -f "$f"; done
+    echo "BACKUP=$dest"
+}
+
+backup_list() {
+    dir=$CONF_DIR/backups
+    [[ -d $dir ]] || { echo 'BACKUP_COUNT=0'; return 0; }
+    n=0
+    while IFS= read -r f; do
+        [[ -f $f ]] || continue
+        n=$((n+1)); echo "backup_$n=$(basename "$f")"
+    done <<EOF
+$(ls -1t "$dir"/option-*.txt 2>/dev/null)
+EOF
+    echo "BACKUP_COUNT=$n"
+}
+
+restore_backup() {
+    name=$1
+    case "$name" in option-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9].txt) ;; *) echo 'ERR=备份名称无效'; return 1;; esac
+    src=$CONF_DIR/backups/$name
+    [[ -f $src ]] || { echo 'ERR=备份文件不存在'; return 1; }
+    backup_config >/dev/null || return 1
+    tmp=$CONF_DIR/.option.restore.tmp
+    cp "$src" "$tmp" || { rm -f "$tmp"; echo 'ERR=复制备份失败'; return 1; }
+    mv -f "$tmp" "$CONF" || { rm -f "$tmp"; echo 'ERR=恢复配置失败'; return 1; }
+    chmod 0777 "$CONF" 2>/dev/null; chown 0:0 "$CONF" 2>/dev/null
+    echo "OK=已恢复 $(basename "$src")；恢复前配置已自动备份"
+}
+
+freepps_status() {
+    f=$CONF_DIR/ps/free
+    v=$(tr -d '[:space:]' < "$f" 2>/dev/null)
+    [[ "$v" == 1 ]] && echo 'pps_enabled=1' || echo 'pps_enabled=0'
+    echo "pps_state_file=$f"
+    [[ -f $f ]] && echo "pps_state_value=${v:-empty}" || echo 'pps_state_value=missing'
+    if pgrep -f "$MODDIR/freepps" >/dev/null 2>&1; then echo 'pps_process=running'; else echo 'pps_process=stopped'; fi
+    for n in /sys/class/qcom-battery/pd_verifed /sys/class/Charging_Adapter/pd_adapter/usbpd_verifed; do
+        k=$(basename "$n"); [[ -e $n ]] && echo "pps_node_${k}=present" || echo "pps_node_${k}=missing"
+        [[ -e $n ]] && echo "pps_node_${k}_writable=$([[ -w $n ]] && echo yes || echo no)"
+    done
+    if [[ -r $MODDIR/module.prop ]]; then
+        d=$(grep '^description=' "$MODDIR/module.prop" | head -1 | cut -d= -f2-)
+        echo "pps_module_description=${d:-missing}"
+    fi
+}
+
+diagnose() {
+    echo 'diag_schema=1'
+    for n in /sys/class/power_supply/battery/temp /sys/class/power_supply/battery/status \
+      /sys/class/power_supply/battery/step_charging_enabled \
+      /sys/class/qcom-battery/pd_verifed \
+      /sys/class/Charging_Adapter/pd_adapter/usbpd_verifed; do
+        key=$(echo "$n" | tr '/-' '__')
+        [[ -e $n ]] && val=present || val=missing
+        [[ -e $n && -w $n ]] && val="$val,writable" || [[ -e $n ]] && val="$val,readonly"
+        echo "diag_${key}=$val"
+    done
+    echo "diag_thermal_dir=$([[ -d /data/vendor/thermal ]] && echo present || echo missing)"
+    echo "diag_webui_helper=$([[ -x $MODDIR/webui_helper.sh ]] && echo executable || echo unavailable)"
+    freepps_status
+}
+
 do_set() {
     key=$1; val=$2
     known_key "$key" || { echo "ERR=未知配置项: $key"; exit 1; }
@@ -337,6 +411,7 @@ do_set() {
         [[ ${#val} -gt 47 ]] && { echo "ERR=FAKE_ZONES 过长"; exit 1; }
         [[ -f $CONF ]] || { echo "ERR=配置文件不存在"; exit 1; }
         cp -af "$CONF" "$CONF.operit-bak" 2>/dev/null
+        backup_config >/dev/null
         if grep -q "^${key}=" "$CONF" 2>/dev/null; then
             sed -i "s|^${key}=.*|${key}=${val}|" "$CONF"
         else
@@ -353,6 +428,7 @@ do_set() {
     fi
     [[ -f $CONF ]] || { echo "ERR=配置文件不存在"; exit 1; }
     cp -af "$CONF" "$CONF.operit-bak" 2>/dev/null
+    backup_config >/dev/null
     if grep -q "^${key}=" "$CONF" 2>/dev/null; then
         sed -i "s|^${key}=.*|${key}=${val}|" "$CONF"
     else
@@ -405,6 +481,7 @@ write_conf() {
         n=$(grep -c '^[A-Z][A-Z_0-9]*=' "$tmp")
         [[ $n -lt 8 ]] && { echo "ERR=有效配置行过少($n)，已放弃写入以免损坏配置"; rm $tmp 2>/dev/null; exit 1; }
         cp -af "$CONF" "$CONF.operit-bak" 2>/dev/null
+        backup_config >/dev/null
     fi
     mv -f "$tmp" "$CONF"
     chmod 0777 "$CONF" 2>/dev/null
@@ -499,6 +576,11 @@ case "$action" in
     write)           write_conf "$1" ;;
     write_bypass)    write_bypass "$1" ;;
     freepps_toggle)  freepps_toggle ;;
+    freepps_status)  freepps_status ;;
+    diagnose)        diagnose ;;
+    backup_now)      backup_config ;;
+    backup_list)     backup_list ;;
+    restore_backup)  restore_backup "$1" ;;
     unlock)          unlock_thermal ;;
     probe)           probe ;;
     *)               echo "ERR=未知动作: $action" ; exit 1 ;;

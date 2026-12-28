@@ -1,7 +1,7 @@
 id=turbo-charge
 name=充电加速(保留厂商温控配置版)
-version=1.05
-versionCode=1005
+version=1.06
+versionCode=1006
 author=酷安@都可以123（二改）；原作者：酷安@诺鸡鸭
-description=1.05：FreePPS 开关会同步更新 module.prop 状态显示；集成 PPS 手动开关、WebUI 更新检查、热区伪装保护和厂商温控配置。详见 README.md 与 Changelog_All.md。
+description=1.06：新增 FreePPS 状态/节点反馈、只读兼容诊断、配置备份恢复及更新错误详情。详见 README.md 与 Changelog_All.md。
 updateJson=https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update.json
