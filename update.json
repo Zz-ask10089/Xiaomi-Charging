@@ -4,5 +4,5 @@
   "zipUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/download/v1.02/Xiaomi-Charging-V1.02.zip",
   "releaseUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/tag/v1.02",
   "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog.md",
-  "changelogText": "1.02：修复 WebUI 检查更新 HTTP 403，改读仓库 update.json；显示 Release 更新日志。模块版本 1.02，versionCode 1002。"
+  "changelogText": "1.03 更新检测测试：仅将清单标记为 1.03 / 1003，安装包仍为 1.02，请勿通过此测试清单安装。"
 }
