@@ -3,6 +3,6 @@
   "versionCode": "1003",
   "zipUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/download/v1.03/Xiaomi-Charging-V1.03.zip",
   "releaseUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/tag/v1.03",
-  "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog.md",
+  "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog-v1.03.md",
   "changelogText": "1.03：集成 FreePPS 公版 PPS 支持；新增 action.sh 和 WebUI 开关，可手动暂停/启用 PPS 锁定。"
 }
