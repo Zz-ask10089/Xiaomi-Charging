@@ -162,6 +162,12 @@ pre.log{margin:0;max-height:56vh;overflow:auto;font:11.5px/1.6 var(--mono);paddi
 .pill.off{background:var(--card2);color:var(--tx3);border-color:var(--line)}
 .pill.hot{background:rgba(248,81,73,.12);color:var(--err);border-color:rgba(248,81,73,.4)}
 .foot{color:var(--tx3);font-size:11px;text-align:center;margin-top:20px;line-height:1.8}
+.charge-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.charge-history-row:first-child{border-top:0}
+.charge-history-info{min-width:0;flex:1}
+.charge-history-info b{font-size:15px;font-variant-numeric:tabular-nums}
+.charge-history-info .dim{margin-top:4px;font-variant-numeric:tabular-nums}
+.charge-history-delete{border-radius:999px;min-width:48px;min-height:42px;padding:7px 12px}
 .foot code{background:transparent;border:0;padding:0;color:inherit}
 .update-log{margin-top:9px;padding-top:9px;border-top:1px solid var(--line);white-space:pre-wrap;line-height:1.6;color:var(--tx2);font-size:12px}
 @media (max-width:400px){ .m .v{font-size:22px} .tab{padding:6px 12px;font-size:13px} .hero .w{font-size:48px} }
@@ -188,12 +194,12 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
 <div class="wrap">
   <div class="head">
     <span class="logo"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg></span>
-    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">V1.08</span></h1>
+    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">V1.09</span></h1>
   </div>
   <div class="sub">配置 <code>/data/adb/turbo-charge/option.txt</code> · 改动实时生效，无需重启 · 状态每秒刷新</div>
   <div class="card"><div class="in">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div><b>版本更新</b><div class="dim" id="updateResult">当前版本 1.08 · 可检查 GitHub Releases</div></div>
+      <div><b>版本更新</b><div class="dim" id="updateResult">当前版本 1.09 · 可检查 GitHub Releases</div></div>
       <div class="btns" style="padding:0"><button class="p" id="checkUpdateBtn" onclick="checkUpdate()">检查更新</button></div>
     </div>
     <div class="update-log" id="updateChangelog" hidden></div>
@@ -232,6 +238,18 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
       </svg></div>
       <div class="in" style="padding-top:4px;color:var(--warn);font-size:12px">■ BAT(°C)</div>
     </div>
+    <div class="sec">充电历史</div>
+    <div class="card"><div class="in">
+      <div id="chargeHistoryActive" class="dim" style="margin-bottom:10px">读取充电状态…</div>
+      <div class="btns" style="padding:0 0 10px" id="chargeHistoryFilters">
+        <button class="p" data-filter="all" onclick="setChargeHistoryFilter('all')">全部</button>
+        <button data-filter="20" onclick="setChargeHistoryFilter('20')">≤20%</button>
+        <button data-filter="50" onclick="setChargeHistoryFilter('50')">≤50%</button>
+        <button data-filter="80" onclick="setChargeHistoryFilter('80')">≤80%</button>
+        <button onclick="clearChargeHistory()">清空历史</button>
+      </div>
+      <div id="chargeHistoryList"></div>
+    </div></div>
     <div class="sec">电池与充电</div>
     <div class="card"><div class="grid" id="meters"></div></div>
     <div class="sec">FreePPS 公版协议</div>
@@ -340,7 +358,7 @@ var BRIDGE=(function(){
   return null;
 })();
 var _cbSeq=0;
-var CURRENT_VERSION='1.08';
+var CURRENT_VERSION='1.09';
 var RELEASE_MANIFEST='https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update.json';
 function versionParts(v){
   var s=String(v||'').trim().replace(/^[vV]/,'');
@@ -768,6 +786,62 @@ function drawCurve(){
   document.getElementById('cvT').setAttribute('d',chartPath(CUR_T,25,50));
 }
 
+/* ---------- 充电会话历史：本机 WebView localStorage ---------- */
+var CHARGE_HIST_KEY='xiaomiChargingHistoryV1', CHARGE_ACTIVE_KEY='xiaomiChargingActiveV1', chargeSession=null, chargePrevCharging=false, chargeHistFilter='all';
+function readChargeHistory(){
+  try{var a=JSON.parse(localStorage.getItem(CHARGE_HIST_KEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}
+}
+function writeChargeHistory(a){try{localStorage.setItem(CHARGE_HIST_KEY,JSON.stringify(a.slice(0,100)));}catch(e){toast('⚠ 无法保存充电历史：存储空间不可用','w');}}
+function persistActiveCharge(){try{if(chargeSession)localStorage.setItem(CHARGE_ACTIVE_KEY,JSON.stringify(chargeSession));else localStorage.removeItem(CHARGE_ACTIVE_KEY);}catch(e){}}
+function durationText(sec){
+  sec=Math.max(0,Math.floor(sec));var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  return h?(h+'h'+m+'m'):(m?m+'m'+s+'s':s+'s');
+}
+function historyDate(ts){
+  var d=new Date(ts),now=new Date(),date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  var today=now.getFullYear()===d.getFullYear()&&now.getMonth()===d.getMonth()&&now.getDate()===d.getDate();
+  return (today?'今天 ':date+' ')+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
+}
+function updateChargeHistory(st,cap){
+  var charging=st==='Charging',now=Date.now();
+  if(charging&&!chargeSession){chargeSession={start:now,startCap:cap,endCap:cap};}
+  else if(charging&&chargeSession){chargeSession.endCap=cap;}
+  else if(!charging&&chargeSession){
+    chargeSession.endCap=cap;
+    var delta=Number(chargeSession.endCap)-Number(chargeSession.startCap);
+    var h=readChargeHistory();
+    h.unshift({id:String(chargeSession.start),start:chargeSession.start,end:now,startCap:chargeSession.startCap,endCap:chargeSession.endCap,delta:delta,duration:Math.max(0,Math.floor((now-chargeSession.start)/1000))});
+    writeChargeHistory(h);chargeSession=null;persistActiveCharge();renderChargeHistory();
+  }
+  if(charging)persistActiveCharge();
+  chargePrevCharging=charging;
+  var active=document.getElementById('chargeHistoryActive');
+  if(active) active.textContent=charging&&chargeSession?'正在充电 · 开始 '+historyDate(chargeSession.start)+' · 电量 '+chargeSession.startCap+'% → '+cap+'% · '+durationText((now-chargeSession.start)/1000):'当前没有进行中的充电会话';
+}
+function setChargeHistoryFilter(v){chargeHistFilter=v;renderChargeHistory();}
+function renderChargeHistory(){
+  var box=document.getElementById('chargeHistoryList');if(!box)return;
+  var all=readChargeHistory(),list=chargeHistFilter==='all'?all:all.filter(function(x){return Math.abs(Number(x.delta)||0)<=Number(chargeHistFilter);});
+  document.querySelectorAll('#chargeHistoryFilters button[data-filter]').forEach(function(b){b.classList.toggle('p',b.dataset.filter===chargeHistFilter);});
+  box.textContent='';
+  if(!list.length){box.appendChild(el('div','dim',all.length?'没有符合筛选条件的记录':'暂无充电记录'));return;}
+  list.forEach(function(item){
+    var row=el('div','charge-history-row');
+    var info=el('div','charge-history-info');
+    info.appendChild(el('b','',esc(historyDate(Number(item.start)||0))));
+    var delta=Number(item.delta)||0;
+    info.appendChild(el('div','dim',(delta>=0?'+':'')+delta+'%　'+durationText(item.duration||((item.end-item.start)/1000))));
+    var del=el('button','charge-history-delete','删除');
+    del.onclick=function(){if(!confirm('删除这条充电记录？'))return;writeChargeHistory(readChargeHistory().filter(function(x){return x.id!==item.id;}));renderChargeHistory();};
+    row.appendChild(info);row.appendChild(del);box.appendChild(row);
+  });
+}
+function clearChargeHistory(){
+  if(!readChargeHistory().length)return toast('暂无充电记录','i');
+  if(!confirm('清空全部充电历史记录？此操作不可撤销。'))return;
+  writeChargeHistory([]);renderChargeHistory();toast('充电历史已清空','i');
+}
+
 /* ---------- 亮屏满血状态卡(v12):fs_* 字段来自 fake_state 零 fork 转发 ---------- */
 var FS_LABEL={active:'伪装生效中',hot:'过热关断(已保护)',unplug:'未插电 · 已摘除',
   wait:'等待恢复(温度高于恢复阈值)',disabled:'功能已关闭(FAKE_TEMP=0)',
@@ -831,6 +905,7 @@ function loadStatus(lite){
     var charging=(st==='Charging');
     var signed=(mw==null)?null:(charging? mw : (st==='Discharging'? -mw : mw));
     var cap=Number(m.capacity||0);
+    updateChargeHistory(st,cap);
     var strat=strategyOf(st,t,amps,cap);
     /* 曲线采样:每秒一个点;放电(负功率)断开不画,免得 0 线冒充充电 */
     if(signed!=null||t!=null){ cvPush((signed!=null&&signed>0)?signed:null, t!=null?t:null); drawCurve(); }
@@ -966,6 +1041,8 @@ window.addEventListener('error',function(e){
 
 buildUI();
 drawCurve();
+try{var activeCharge=JSON.parse(localStorage.getItem(CHARGE_ACTIVE_KEY)||'null');if(activeCharge&&Number(activeCharge.start)>0)chargeSession=activeCharge;}catch(e){}
+renderChargeHistory();
 if(!BRIDGE){
   var b=document.getElementById('bridge'); b.hidden=false; b.className='bar e';
   b.innerHTML='⚠ 未检测到 root 桥接（已探测 <code>window.ksu</code> / <code>window.ksuApp</code> / <code>window.apatch</code>）。请在 <b>KernelSU / APatch 管理器</b>的模块详情页打开本页面，不要用系统浏览器直接访问。';
