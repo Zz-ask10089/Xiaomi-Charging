@@ -4,5 +4,5 @@
   "zipUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/download/v1.07/Xiaomi-Charging-V1.07.zip",
   "releaseUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/tag/v1.07",
   "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog-v1.07.md",
-  "changelogText": "1.07：1. 修复实时功率图刻度文字横向压缩；2. 记住功率/温度曲线显示选择。versionCode：1007。"
+  "changelogText": "1.07：1. 修复实时功率图刻度文字横向压缩；2. 记住功率/温度曲线显示选择。"
 }
