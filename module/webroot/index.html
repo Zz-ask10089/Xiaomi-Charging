@@ -104,7 +104,7 @@ code{font-family:var(--mono);font-size:.93em;background:var(--card2);border:1px 
 .curve{padding:10px 8px 0}
 .curve svg{display:block;width:100%;height:220px}
 .curve .cvP{fill:none;stroke:var(--ac);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
-.curve .cvT{fill:none;stroke:var(--warn);stroke-width:1.6;stroke-dasharray:4 3}
+.curve .cvT{fill:none;stroke:var(--warn);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .curve .cvZ{stroke:var(--line);stroke-width:1}
 .curve .cvt{font-size:11px;fill:var(--tx3)}
 .curve .cvt2{font-size:11px;fill:var(--warn)}
@@ -215,30 +215,22 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
       <div class="s" id="heroS">读取中…</div>
       <div class="c" id="heroC"></div>
     </div>
-    <div class="sec">实时曲线 · 近 2 分钟</div>
+    <div class="sec">历史曲线 · 近 5 分钟</div>
     <div class="card">
-      <div class="curve"><svg id="cvSvg" viewBox="0 0 360 210" preserveAspectRatio="xMidYMid meet">
-        <line class="cvZ" x1="50" y1="20" x2="356" y2="20"/>
-        <line class="cvZ" x1="50" y1="62.5" x2="356" y2="62.5"/>
-        <line class="cvZ" x1="50" y1="105" x2="356" y2="105"/>
-        <line class="cvZ" x1="50" y1="147.5" x2="356" y2="147.5"/>
-        <line class="cvZ" x1="50" y1="190" x2="356" y2="190"/>
-        <path class="cvP" id="cvP" d=""/>
-        <path class="cvT" id="cvT" d="" hidden/>
-        <text class="cvt" id="cvA0" x="2" y="20"></text>
-        <text class="cvt" id="cvA1" x="2" y="105"></text>
-        <text class="cvt" id="cvA2" x="2" y="204"></text>
-        <text class="cvt2" id="cvB0" x="358" y="24" text-anchor="end"></text>
-        <text class="cvt2" id="cvB1" x="358" y="66.5" text-anchor="end"></text>
-        <text class="cvt2" id="cvB2" x="358" y="109" text-anchor="end"></text>
-        <text class="cvt2" id="cvB3" x="358" y="151.5" text-anchor="end"></text>
-        <text class="cvt2" id="cvB4" x="358" y="194" text-anchor="end"></text>
+      <div class="in" style="padding-bottom:0"><h2>功率 / 时间</h2></div>
+      <div class="curve"><svg id="cvPowerSvg" viewBox="0 0 360 230" preserveAspectRatio="xMidYMid meet">
+        <g id="cvPowerGrid"></g><path class="cvP" id="cvP" d=""/>
+        <g id="cvPowerLabels"></g><g id="cvTimePower"></g>
       </svg></div>
-      <div class="btns">
-        <button id="cvBtnP" onclick="cvToggle('p')">功率 W</button>
-        <button id="cvBtnT" onclick="cvToggle('t')">温度 ℃</button>
-        <button onclick="cvClear()">清空</button>
-      </div>
+      <div class="in" style="padding-top:4px;color:var(--ac);font-size:12px">■ PWR(W)</div>
+    </div>
+    <div class="card">
+      <div class="in" style="padding-bottom:0"><h2>温度 / 时间</h2></div>
+      <div class="curve"><svg id="cvTempSvg" viewBox="0 0 360 230" preserveAspectRatio="xMidYMid meet">
+        <g id="cvTempGrid"></g><path class="cvT" id="cvT" d=""/>
+        <g id="cvTempLabels"></g><g id="cvTimeTemp"></g>
+      </svg></div>
+      <div class="in" style="padding-top:4px;color:var(--warn);font-size:12px">■ BAT(°C)</div>
     </div>
     <div class="sec">电池与充电</div>
     <div class="card"><div class="grid" id="meters"></div></div>
@@ -713,79 +705,67 @@ function strategyOf(st,t,amps,cap){
   return {t:st||'-',c:'warn'};
 }
 
-/* ---------- 实时曲线(v12) ----------
- * 每秒从 st 采样 (功率,温度)，环形缓冲 120 点(2 分钟)。
- * 每 15s 自动重标定 Y 轴;path d 是字符串,值没变不写 DOM。 */
-var CUR_P=[], CUR_T=[], CUR_MAX=120;
-/* 默认显示功率；记住曲线开关，页面重开后无需重新点温度。 */
-var CV={p:true,t:false};
-function saveCurvePrefs(){
-  try{ localStorage.setItem('xiaomiChargingCurvePrefs',JSON.stringify(CV)); }catch(e){}
-}
-function loadCurvePrefs(){
-  try{
-    var p=JSON.parse(localStorage.getItem('xiaomiChargingCurvePrefs')||'null');
-    if(p&&typeof p==='object'){
-      CV.p=(typeof p.p==='boolean')?p.p:true;
-      CV.t=(typeof p.t==='boolean')?p.t:false;
-    }
-  }catch(e){}
-  document.getElementById('cvP').hidden=!CV.p;
-  document.getElementById('cvT').hidden=!CV.t;
-  document.getElementById('cvBtnP').className=CV.p?'p':'';
-  document.getElementById('cvBtnT').className=CV.t?'p':'';
-  cvB0(); drawCurve(true);
-}
-function cvToggle(which){
-  CV[which]=!CV[which];
-  document.getElementById('cvP').hidden=!CV.p;
-  document.getElementById('cvBtnP').className=CV.p?'p':'';
-  document.getElementById('cvT').hidden=!CV.t;
-  document.getElementById('cvBtnT').className=CV.t?'p':'';
-  saveCurvePrefs(); cvB0(); drawCurve(true);
-}
-function cvB0(){ var e=document.getElementById('cvT');
-  document.getElementById('cvB1').hidden=!(CV.t && e && !e.hidden); }
+/* ---------- 独立功率/时间与温度/时间历史图 ----------
+ * 每秒采样，保留最近 5 分钟(300 点)。两张图各有自己的纵轴和网格。 */
+var CUR_P=[], CUR_T=[], CUR_MAX=300;
+var CHART={x0:48,x1:344,y0:14,y1:184};
 function cvClear(){ CUR_P=[]; CUR_T=[]; drawCurve(true); }
 function cvPush(w,t){
   CUR_P.push(w); if(CUR_P.length>CUR_MAX) CUR_P.shift();
   CUR_T.push(t); if(CUR_T.length>CUR_MAX) CUR_T.shift();
 }
-function pathOf(arr,lo,hi,x0,x1,y0,y1){
+function chartPath(arr,lo,hi){
   if(!arr.length) return '';
-  var n=arr.length, dx=(x1-x0)/Math.max(1,CUR_MAX-1), s='', pen=false;
-  for(var i=0;i<n;i++){
-    var v=arr[i];
-    if(v==null||!isFinite(v)){ pen=false; continue; }   /* 缺点断笔,下次以 M 起新段 */
-    var x=(x0+dx*i).toFixed(1);
-    var y=(y1-(v-lo)/(hi-lo)*(y1-y0)).toFixed(1);
+  var s='',pen=false,dx=(CHART.x1-CHART.x0)/Math.max(1,arr.length-1);
+  for(var i=0;i<arr.length;i++){
+    var v=arr[i]; if(v==null||!isFinite(v)){pen=false;continue;}
+    var x=(CHART.x0+dx*i).toFixed(1);
+    var y=(CHART.y1-(v-lo)/(hi-lo)*(CHART.y1-CHART.y0)).toFixed(1);
     s+=(pen?'L':'M')+x+' '+y; pen=true;
   }
   return s;
 }
-function drawCurve(force){
-  var showP=!document.getElementById('cvP').hidden;
-  var showT=!document.getElementById('cvT').hidden;
-  if(!showP && !showT){
-    document.getElementById('cvP').setAttribute('d','');
-    document.getElementById('cvT').setAttribute('d','');
-    return;
+function chartText(group,x,y,text,anchor,cls){
+  var e=document.createElementNS('http://www.w3.org/2000/svg','text');
+  e.setAttribute('x',x);e.setAttribute('y',y);e.setAttribute('class',cls||'cvt');
+  if(anchor)e.setAttribute('text-anchor',anchor);e.textContent=text;group.appendChild(e);
+}
+function chartLine(group,x1,y1,x2,y2){
+  var e=document.createElementNS('http://www.w3.org/2000/svg','line');
+  e.setAttribute('x1',x1);e.setAttribute('y1',y1);e.setAttribute('x2',x2);e.setAttribute('y2',y2);
+  e.setAttribute('class','cvZ');group.appendChild(e);
+}
+function renderChartAxis(gridId,labelId,timeId,ticks,unit){
+  var grid=document.getElementById(gridId),labels=document.getElementById(labelId),times=document.getElementById(timeId);
+  grid.textContent='';labels.textContent='';times.textContent='';
+  var low=unit==='°C'?25:0,high=ticks[0];
+  for(var i=0;i<ticks.length;i++){
+    var y=CHART.y1-(ticks[i]-low)/(high-low)*(CHART.y1-CHART.y0);
+    chartLine(grid,CHART.x0,y,CHART.x1,y);
+    chartText(labels,2,y+4,String(ticks[i])+unit,'start','cvt');
   }
-  /* Y 轴自适应:功率上限=最大值上浮,温度独立 25~55 固定刻度 */
-  var pm=8;
-  for(var i=0;i<CUR_P.length;i++){ var v=CUR_P[i]||0; if(v>pm) pm=v; }
-  if(pm>140) pm=160; else if(pm>70) pm=Math.ceil(pm/20)*20; else pm=Math.ceil(pm/10)*10;
-  var dP=(showP&&CUR_P.length)?pathOf(CUR_P,0,pm,50,356,20,190):'';
-  camo(dP,'cvP');
-  var dT=(showT&&CUR_T.length)?pathOf(CUR_T,10,50,50,356,20,190):'';
-  camo(dT,'cvT');
-  txt('cvA0',pm+'W'); txt('cvA1',Math.round(pm/2)+'W'); txt('cvA2','0');
-  txt('cvB0','50°C'); txt('cvB1','40°C'); txt('cvB2','30°C');
-  txt('cvB3','20°C'); txt('cvB4','10°C');
-  function camo(d,id){ var e=document.getElementById(id);
-    if(e.dataset.d!==d){ e.setAttribute('d',d); e.dataset.d=d; } }
-  function txt(id,v){ var e=document.getElementById(id);
-    if(e.textContent!==v) e.textContent=v; }
+  var sampleCount=(timeId==='cvTimePower'?CUR_P.length:CUR_T.length);
+  var elapsed=Math.max(0,Math.min(CUR_MAX-1,sampleCount-1));
+  var labs=[];
+  for(var k=0;k<5;k++){
+    var sec=Math.round(elapsed*k/4),label=sec<60?sec+'s':Math.floor(sec/60)+'m'+String(sec%60).padStart(2,'0')+'s';
+    labs.push(label);
+  }
+  for(var j=0;j<labs.length;j++){
+    var x=CHART.x0+(CHART.x1-CHART.x0)*j/(labs.length-1);
+    chartLine(times,x,CHART.y0,x,CHART.y1);
+    chartText(times,x,216,labs[j],j===0?'start':(j===labs.length-1?'end':'middle'),'cvt');
+  }
+}
+function drawCurve(){
+  var maxP=15;
+  for(var i=0;i<CUR_P.length;i++) if(CUR_P[i]!=null&&CUR_P[i]>maxP)maxP=CUR_P[i];
+  maxP=Math.max(5,Math.ceil(maxP/5)*5);
+  var pTicks=[];for(var p=0;p<=maxP;p+=5)pTicks.push(p);
+  renderChartAxis('cvPowerGrid','cvPowerLabels','cvTimePower',[maxP,Math.round(maxP*2/3),Math.round(maxP/3),0],'W');
+  renderChartAxis('cvTempGrid','cvTempLabels','cvTimeTemp',[50,45,40,35,30],'°C');
+  document.getElementById('cvP').setAttribute('d',chartPath(CUR_P,0,maxP));
+  document.getElementById('cvT').setAttribute('d',chartPath(CUR_T,25,50));
 }
 
 /* ---------- 亮屏满血状态卡(v12):fs_* 字段来自 fake_state 零 fork 转发 ---------- */
@@ -985,7 +965,7 @@ window.addEventListener('error',function(e){
 });
 
 buildUI();
-loadCurvePrefs();
+drawCurve();
 if(!BRIDGE){
   var b=document.getElementById('bridge'); b.hidden=false; b.className='bar e';
   b.innerHTML='⚠ 未检测到 root 桥接（已探测 <code>window.ksu</code> / <code>window.ksuApp</code> / <code>window.apatch</code>）。请在 <b>KernelSU / APatch 管理器</b>的模块详情页打开本页面，不要用系统浏览器直接访问。';
