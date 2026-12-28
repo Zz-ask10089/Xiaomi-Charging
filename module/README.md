@@ -1,6 +1,6 @@
 # 充电加速（保留厂商温控配置版）
 
-**版本：1.07（versionCode 1007）**  
+**版本：1.07**  
 二改作者：酷安@都可以123。基于上游 [`chase535/turbo-charge`](https://github.com/chase535/turbo-charge)（原作：酷安@诺鸡鸭）修改。此版本保留厂商温控配置目录，不再按上游原版方式删除并重建 `/data/vendor/thermal`；但模块仍包含充电电流控制、电池温度上报控制和热区温度伪装等功能，不能据名称理解为所有温控判断始终不受影响。
 
 ## 功能概览
@@ -67,7 +67,7 @@ WebUI 对多数配置项设置了白名单与范围校验；直接编辑配置�
 
 ## 修改记录
 
-完整版本说明见 [`Changelog_All.md`](Changelog_All.md)。当前包为 `version=1.07`、`versionCode=1007`；FreePPS 使用上游 ARM64 构建产物，本包未重新编译 turbo-charge 主程序。上游仓库参考快照：`8b855cfbc037a496eff3a9b2144346437a3c83cd`（2026-06-27）。
+完整版本说明见 [`Changelog_All.md`](Changelog_All.md)。当前显示版本为 `1.07`；FreePPS 使用上游 ARM64 构建产物，本包未重新编译 turbo-charge 主程序。上游仓库参考快照：`8b855cfbc037a496eff3a9b2144346437a3c83cd`（2026-06-27）。
 
 ## 上游与许可
 
