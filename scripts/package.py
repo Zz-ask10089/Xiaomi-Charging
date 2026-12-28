@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Package the checked-in module tree and record its SHA-256."""
 import hashlib
+from datetime import datetime
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -18,9 +19,10 @@ def main():
     files = {p.relative_to(MODULE).as_posix(): p for p in MODULE.rglob('*') if p.is_file()}
     if required - files.keys():
         raise SystemExit(f'Missing files: {sorted(required - files.keys())}')
+    now = datetime.now().timetuple()[:6]
     with ZipFile(OUT, 'w', ZIP_DEFLATED, compresslevel=9) as archive:
         for name, path in sorted(files.items()):
-            info = ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            info = ZipInfo(name, date_time=now)
             info.create_system = 3
             executable = name.endswith('.sh') or name.endswith(('update-binary', 'turbo-charge'))
             info.external_attr = (0o100755 if executable else 0o100644) << 16
