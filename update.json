@@ -4,5 +4,5 @@
   "zipUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/download/v1.06/Xiaomi-Charging-V1.06.zip",
   "releaseUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/tag/v1.06",
   "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog-v1.06.md",
-  "changelogText": "1.06：新增 FreePPS 状态与节点反馈、只读兼容性诊断、配置备份恢复，以及更新检查错误详情。"
+  "changelogText": "1.06：1. FreePPS 状态反馈与只读兼容诊断；2. 配置备份恢复、更新检查错误详情。versionCode：1006。"
 }
