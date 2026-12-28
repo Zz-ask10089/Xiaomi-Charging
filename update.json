@@ -1,8 +1,8 @@
 {
-  "version": "1.04",
-  "versionCode": "1004",
-  "zipUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/download/v1.04/Xiaomi-Charging-V1.04.zip",
-  "releaseUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/tag/v1.04",
-  "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog-v1.04.md",
-  "changelogText": "1.04：FreePPS 开关同步更新 module.prop，显示上游 PPS 启用/暂停状态文字。"
+  "version": "1.05",
+  "versionCode": "1005",
+  "zipUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/download/v1.05/Xiaomi-Charging-V1.05.zip",
+  "releaseUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/tag/v1.05",
+  "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog-v1.05.md",
+  "changelogText": "1.05：同步 FreePPS 开关 module.prop 状态显示；V1.04 后续维护版本。"
 }
