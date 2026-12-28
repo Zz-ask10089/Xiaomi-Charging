@@ -218,14 +218,21 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
     <div class="sec">实时曲线 · 近 2 分钟</div>
     <div class="card">
       <div class="curve"><svg id="cvSvg" viewBox="0 0 360 210" preserveAspectRatio="xMidYMid meet">
+        <line class="cvZ" x1="50" y1="20" x2="356" y2="20"/>
+        <line class="cvZ" x1="50" y1="62.5" x2="356" y2="62.5"/>
+        <line class="cvZ" x1="50" y1="105" x2="356" y2="105"/>
+        <line class="cvZ" x1="50" y1="147.5" x2="356" y2="147.5"/>
         <line class="cvZ" x1="50" y1="190" x2="356" y2="190"/>
         <path class="cvP" id="cvP" d=""/>
         <path class="cvT" id="cvT" d="" hidden/>
         <text class="cvt" id="cvA0" x="2" y="20"></text>
         <text class="cvt" id="cvA1" x="2" y="105"></text>
         <text class="cvt" id="cvA2" x="2" y="204"></text>
-        <text class="cvt2" id="cvB0" x="358" y="20" text-anchor="end"></text>
-        <text class="cvt2" id="cvB1" x="358" y="204" text-anchor="end" hidden></text>
+        <text class="cvt2" id="cvB0" x="358" y="24" text-anchor="end"></text>
+        <text class="cvt2" id="cvB1" x="358" y="66.5" text-anchor="end"></text>
+        <text class="cvt2" id="cvB2" x="358" y="109" text-anchor="end"></text>
+        <text class="cvt2" id="cvB3" x="358" y="151.5" text-anchor="end"></text>
+        <text class="cvt2" id="cvB4" x="358" y="194" text-anchor="end"></text>
       </svg></div>
       <div class="btns">
         <button id="cvBtnP" onclick="cvToggle('p')">功率 W</button>
@@ -770,10 +777,11 @@ function drawCurve(force){
   if(pm>140) pm=160; else if(pm>70) pm=Math.ceil(pm/20)*20; else pm=Math.ceil(pm/10)*10;
   var dP=(showP&&CUR_P.length)?pathOf(CUR_P,0,pm,50,356,20,190):'';
   camo(dP,'cvP');
-  var dT=(showT&&CUR_T.length)?pathOf(CUR_T,25,55,50,356,20,190):'';
+  var dT=(showT&&CUR_T.length)?pathOf(CUR_T,10,50,50,356,20,190):'';
   camo(dT,'cvT');
   txt('cvA0',pm+'W'); txt('cvA1',Math.round(pm/2)+'W'); txt('cvA2','0');
-  txt('cvB0','55℃'); txt('cvB1','25℃');
+  txt('cvB0','50°C'); txt('cvB1','40°C'); txt('cvB2','30°C');
+  txt('cvB3','20°C'); txt('cvB4','10°C');
   function camo(d,id){ var e=document.getElementById(id);
     if(e.dataset.d!==d){ e.setAttribute('d',d); e.dataset.d=d; } }
   function txt(id,v){ var e=document.getElementById(id);
