@@ -13,6 +13,13 @@ if [[ -d /data/vendor/thermal ]]; then
     chattr -i /data/vendor/thermal 2>/dev/null
     chattr -i /data/vendor/thermal/config 2>/dev/null
 fi
+# FreePPS：上游二进制的路径已适配到 /data/adb/turbo-charge/ps，默认启用；
+# 通过模块详情页 action.sh 可在不重启的情况下切换 free=1/0。
+mkdir -p /data/adb/turbo-charge/ps 2>/dev/null
+[[ -f /data/adb/turbo-charge/ps/free ]] || printf '1' > /data/adb/turbo-charge/ps/free
+cp -f ${MODDIR}/freepps.prop /data/adb/turbo-charge/ps/module.prop 2>/dev/null
+pkill -f "${MODDIR}/freepps" 2>/dev/null
+nohup ${MODDIR}/freepps > /dev/null 2>&1 &
 nohup ${MODDIR}/turbo-charge > /dev/null 2>&1 &
 sleep 1
 first_process=$(ps -eo comm,pid | grep "turbo-charge" | awk '{print $2}')

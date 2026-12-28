@@ -1,6 +1,6 @@
 # 充电加速（保留厂商温控配置版）
 
-**版本：1.02（versionCode 1002）**
+**版本：1.03（versionCode 1003）**
 二改作者：酷安@都可以123。基于上游 [`chase535/turbo-charge`](https://github.com/chase535/turbo-charge)（原作：酷安@诺鸡鸭）修改。此版本保留厂商温控配置目录，不再按上游原版方式删除并重建 `/data/vendor/thermal`；但模块仍包含充电电流控制、电池温度上报控制和热区温度伪装等功能，不能据名称理解为所有温控判断始终不受影响。
 
 ## 功能概览
@@ -11,6 +11,7 @@
 - `module.prop` 配置管理器内置更新源 `updateJson`；管理器读取仓库根目录 `update.json` 获取最新版本和安装包链接。
 - `fake_charge.sh` 可自动发现或手动指定热区，向匹配热区挂载伪装温度；按真实电池温度阈值关断和恢复伪装，并记录状态、事件及通知。
 - “伪旁路”不是电池旁路供电，而是尝试降低充电电流。
+- 集成 FreePPS 公版 PPS 支持；模块详情页的“操作”按钮调用 `action.sh`，可在运行中切换 PPS 锁定状态，不需要重启。
 
 ## 温控与默认配置说明
 
@@ -47,11 +48,15 @@ WebUI 位于支持模块详情页 WebUI 的 KernelSU/APatch 管理器中；不�
 | `FAKE_CUTOFF` / `FAKE_RESUME` | 真实电池温度关断与恢复阈值 |
 | `FAKE_ZONES` | `auto` 自动发现，或逗号分隔的热区编号 |
 
+## FreePPS 开关
+
+模块集成上游 FreePPS 的 ARM64 二进制。服务启动后默认启用 PPS 锁定，模块详情页点击“操作”即可运行 `action.sh`，在启用/暂停之间切换。开关状态保存在 `/data/adb/turbo-charge/ps/free`。FreePPS 与部分厂商私有 MIPPS 协议可能存在冲突，请按充电器和机型实际情况切换；集成二进制的来源和许可见 `FreePPS-NOTICES`。
+
 WebUI 对多数配置项设置了白名单与范围校验；直接编辑配置文件时仍应保持整数、范围合理且键名正确。不同机型的单位、节点语义和支持情况可能不同，不要把“节点存在”理解为功能一定生效。
 
 ## 修改记录
 
-完整版本说明见 [`Changelog_All.md`](Changelog_All.md)。当前包为 `version=1.02`、`versionCode=1002`；此次仅更新版本标识和更新日志展示，未重新编译或替换主程序二进制。上游仓库参考快照：`8b855cfbc037a496eff3a9b2144346437a3c83cd`（2026-06-27）。
+完整版本说明见 [`Changelog_All.md`](Changelog_All.md)。当前包为 `version=1.03`、`versionCode=1003`；FreePPS 使用上游 ARM64 构建产物，本包未重新编译 turbo-charge 主程序。上游仓库参考快照：`8b855cfbc037a496eff3a9b2144346437a3c83cd`（2026-06-27）。
 
 ## 上游与许可
 

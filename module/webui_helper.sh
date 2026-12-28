@@ -419,6 +419,10 @@ write_bypass() {
     echo "OK=旁路供电列表已更新"
 }
 
+freepps_toggle() {
+    sh "$MODDIR/action.sh"
+}
+
 unlock_thermal() {
     [[ -d $THERMAL ]] || { echo 'ERR=/data/vendor/thermal 不存在'; exit 1; }
     # ！不要往这个目录里写任何文件：厂商 mi_thermald 用 inotify 监听 config/，
@@ -494,6 +498,7 @@ case "$action" in
     set)             do_set "$1" "$2" ;;
     write)           write_conf "$1" ;;
     write_bypass)    write_bypass "$1" ;;
+    freepps_toggle)  freepps_toggle ;;
     unlock)          unlock_thermal ;;
     probe)           probe ;;
     *)               echo "ERR=未知动作: $action" ; exit 1 ;;

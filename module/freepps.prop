@@ -1,0 +1,6 @@
+id=turbo-charge-freepps
+name=FreePPS（充电加速集成）
+version=integrated
+versionCode=1
+author=上游：酷安@瓦力喀 / GitHub@Seyud；集成：酷安@都可以123
+description=FreePPS 公版 PPS 支持已集成到充电加速模块；可在模块详情页 action.sh 手动开关。

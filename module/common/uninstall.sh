@@ -19,4 +19,6 @@ for z in $(grep -a '^zones=' /data/adb/turbo-charge/fake_state 2>/dev/null | tai
     umount -l /sys/class/thermal/thermal_zone$z/temp 2>/dev/null
 done
 rm -f /data/vendor/thermal/ft_fake
+pkill -f /data/adb/modules/turbo-charge/freepps 2>/dev/null
+rm -rf /data/adb/turbo-charge/ps
 rm -rf /data/adb/turbo-charge

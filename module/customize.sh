@@ -168,7 +168,8 @@ on_install()
         ui_print " ********************************************************"
         ui_print " "
     fi
-    cp -af ${TMPDIR}/turbo-charge ${TMPDIR}/module.prop ${TMPDIR}/service.sh ${TMPDIR}/uninstall.sh ${MODPATH}
+    cp -af ${TMPDIR}/turbo-charge ${TMPDIR}/module.prop ${TMPDIR}/service.sh ${TMPDIR}/uninstall.sh ${TMPDIR}/action.sh ${TMPDIR}/freepps ${TMPDIR}/freepps.prop ${TMPDIR}/FreePPS-NOTICES ${MODPATH}
+    chmod 0755 ${MODPATH}/action.sh ${MODPATH}/freepps 2>/dev/null
     # [新增] 安装 WebUI 后端到运行时路径（前端写死 /data/adb/modules/<id>/webui_helper.sh）
     cp -af ${TMPDIR}/webui_helper.sh ${MODPATH}/webui_helper.sh
     cp -af ${TMPDIR}/fake_charge.sh ${MODPATH}/fake_charge.sh
@@ -202,7 +203,7 @@ set_permissions()
     chmod 0755 ${MODPATH}/webroot 2>/dev/null
 }
 
-unzip -oj "${ZIPFILE}" module.prop 'common/*' -d ${TMPDIR} >&2
+unzip -oj "${ZIPFILE}" module.prop 'common/*' freepps.prop FreePPS-NOTICES -d ${TMPDIR} >&2
 # [新增] WebUI 前端单独解出并保留 webroot/ 目录结构（上面的 -j 会丢目录层级）
 unzip -o "${ZIPFILE}" 'webroot/*' -d ${TMPDIR} >&2
 print_modname

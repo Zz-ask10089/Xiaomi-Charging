@@ -188,13 +188,13 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
 <div class="wrap">
   <div class="head">
     <span class="logo"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg></span>
-    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">V1.02</span></h1>
+    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">V1.03</span></h1>
   </div>
   <div class="sub">配置 <code>/data/adb/turbo-charge/option.txt</code> · 改动实时生效，无需重启 · 状态每秒刷新</div>
   <div class="card"><div class="in">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div><b>版本更新</b><div class="dim" id="updateResult">当前版本 1.02 · 可检查 GitHub Releases</div></div>
-      <button class="p" id="checkUpdateBtn" onclick="checkUpdate()">检查更新</button>
+      <div><b>版本更新</b><div class="dim" id="updateResult">当前版本 1.03 · 可检查 GitHub Releases</div></div>
+      <div class="btns" style="padding:0"><button class="p" id="checkUpdateBtn" onclick="checkUpdate()">检查更新</button><button onclick="toggleFreePPS()">切换 FreePPS</button></div>
     </div>
     <div class="update-log" id="updateChangelog" hidden></div>
   </div></div>
@@ -299,7 +299,7 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
       <div class="btns" style="padding:12px 0 0"><button class="p" onclick="loadLog()">刷新</button></div>
     </div></div>
   </section>
-  <div class="foot">基于「充电加速」原作（酷安@诺鸡鸭，AGPLv3）；二改：酷安@都可以123<br>保留厂商温控配置 · 不屏蔽系统温控文件 · 对温控策略目录只做只读检查</div>
+  <div class="foot">基于「充电加速」原作（酷安@诺鸡鸭，AGPLv3）；二改：酷安@都可以123<br>集成 FreePPS（上游 GitHub@Seyud） · 保留厂商温控配置</div>
 </div>
 <script>
 'use strict';
@@ -319,7 +319,7 @@ var BRIDGE=(function(){
   return null;
 })();
 var _cbSeq=0;
-var CURRENT_VERSION='1.02';
+var CURRENT_VERSION='1.03';
 var RELEASE_MANIFEST='https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update.json';
 function versionParts(v){
   var s=String(v||'').trim().replace(/^[vV]/,'');
@@ -357,6 +357,15 @@ function checkUpdate(){
       else{box.textContent=line+' · 当前版本高于最新 Release';}
     })
     .catch(function(e){box.textContent='检查失败：'+(e&&e.message?e.message:'网络或 GitHub API 不可用');})
+    .then(function(){btn.disabled=false;});
+}
+function toggleFreePPS(){
+  var btn=document.getElementById('checkUpdateBtn');
+  btn.disabled=true;
+  exec('sh '+HELPER+' freepps_toggle').then(function(r){
+    var out=(r.stdout||'').trim();
+    toast(out||'FreePPS 状态已切换',r.code===0?'i':'e');
+  }).catch(function(e){toast('⚠ '+esc(e&&e.message?e.message:e),'e');})
     .then(function(){btn.disabled=false;});
 }
 function exec(cmd,args){
