@@ -2,11 +2,11 @@
 
 基于 [chase535/turbo-charge](https://github.com/chase535/turbo-charge) v68 的二改模块，增加保留厂商温控配置处理、WebUI、充电状态监测及热区温度伪装等功能。
 
-当前版本：`1.0`；版本代码：`1001`；模块 ID：`turbo-charge`。二改作者：酷安@都可以123；原作者：酷安@诺鸡鸭。
+当前版本：`1.0.1`；版本代码：`1002`；模块 ID：`turbo-charge`。二改作者：酷安@都可以123；原作者：酷安@诺鸡鸭。
 
 ## 功能
 
-- WebUI：查看电池温度、电量、电流、电压、功率、进程状态、设备节点和日志。
+- WebUI：查看电池温度、电量、电流、电压、功率、进程状态、设备节点和日志；提供 GitHub Release 检查更新。
 - 按内核节点提供充电电流、模块温控限流、电量控制、阶梯充电和“伪旁路”应用名单等配置。
 - 热区温度伪装脚本支持自动发现或手动指定热区；以真实电池温度阈值关断/恢复，并记录状态、事件和通知。
 - 近 2 分钟功率/温度曲线、电池健康卡、配置预设及设备节点探测。
@@ -21,14 +21,14 @@
 
 ## 安装与使用
 
-1. 用 Magisk、KernelSU 或 APatch 管理器安装 `releases/Xiaomi-Charging-V1.zip`，按管理器提示重启。
+1. 用 Magisk、KernelSU 或 APatch 管理器安装 GitHub Release `v1.0.1` 中的 ZIP，按管理器提示重启。
 2. 支持模块详情页 WebUI 的 KernelSU/APatch 管理器可打开 WebUI；普通浏览器没有管理器注入的 root 桥接。
 3. 生效配置、旁路名单和日志位于 `/data/adb/turbo-charge/`。
 4. 卸载时使用模块管理器；卸载脚本会清理运行数据，重要配置和日志请预先备份。
 
 ## 源码与打包
 
-`module/` 是安装包内的模块源码树；`scripts/package.py` 会从该目录在仓库根目录生成 ZIP 和 SHA-256 校验文件。GitHub Release 附件独立保存在 Releases 页面，不在代码树中重复存放。仓库包含 shell 脚本、WebUI、配置模板、安装/卸载脚本、许可文本以及随上游 v68 发布包提供的 ARM64 主程序。
+`module/` 是安装包内的模块源码树；`scripts/package.py` 会从该目录在仓库根目录生成 ZIP 和 SHA-256 校验文件。`update.json` 为管理器内置更新清单，GitHub Release 附件独立保存在 Releases 页面，不在代码树中重复存放。
 
 在仓库根目录运行：
 
@@ -41,6 +41,10 @@ python3 scripts/package.py
 ```text
 f1b7247ca56b02fc34d2ba414625b962b867d9721c6fe2dbfd3c85ca14ecbe3c
 ```
+
+## 管理器内置更新
+
+`module/module.prop` 使用 `updateJson` 指向仓库根目录 `update.json`。已安装的 1.0（1001）没有此字段，需手动安装 1.0.1（1002）一次；此后兼容的模块管理器即可读取清单并检查新版本。
 
 ## 校验范围
 

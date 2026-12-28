@@ -187,9 +187,15 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
 <div class="wrap">
   <div class="head">
     <span class="logo"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg></span>
-    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">v13</span></h1>
+    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">V1.0.1</span></h1>
   </div>
   <div class="sub">配置 <code>/data/adb/turbo-charge/option.txt</code> · 改动实时生效，无需重启 · 状态每秒刷新</div>
+  <div class="card"><div class="in">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><b>版本更新</b><div class="dim" id="updateResult">当前版本 1.0.1 · 可检查 GitHub Releases</div></div>
+      <button class="p" id="checkUpdateBtn" onclick="checkUpdate()">检查更新</button>
+    </div>
+  </div></div>
   <div id="bridge" class="bar e" hidden></div>
   <div id="toast" class="bar i" hidden></div>
   <div class="tabs">
@@ -243,8 +249,6 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
   </section>
   <section id="p-c" hidden>
     <div class="bar i">开关与数值改动即写入生效文件；写入前自动备份为 <code>option.txt.operit-bak</code>。灰色项代表本机缺少对应 sysfs 节点，改值无效。</div>
-    <div class="sec">预设方案 · 一键批量改参数</div>
-    <div class="card"><div class="btns pt" id="presetRow"></div></div>
     <div class="sec">核心</div>
     <div class="card"><div id="g-core"></div></div>
     <div class="sec">模块自带温控（限流） · 亮屏满血</div>
@@ -313,6 +317,42 @@ var BRIDGE=(function(){
   return null;
 })();
 var _cbSeq=0;
+var CURRENT_VERSION='1.0.1';
+var RELEASE_API='https://api.github.com/repos/Zz-ask10089/Xiaomi-Charging/releases/latest';
+function versionParts(v){
+  var s=String(v||'').trim().replace(/^[vV]/,'');
+  if(!/^\d+(?:\.\d+)*$/.test(s)) return null;
+  return s.split('.').map(function(x){return parseInt(x,10);});
+}
+function compareVersions(a,b){
+  var x=versionParts(a),y=versionParts(b); if(!x||!y)return null;
+  for(var i=0;i<Math.max(x.length,y.length);i++){
+    var d=(x[i]||0)-(y[i]||0); if(d)return d>0?1:-1;
+  }
+  return 0;
+}
+function checkUpdate(){
+  var btn=document.getElementById('checkUpdateBtn');
+  var box=document.getElementById('updateResult');
+  btn.disabled=true; box.textContent='正在查询 GitHub Releases…';
+  fetch(RELEASE_API,{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('GitHub 返回 HTTP '+r.status);return r.json();})
+    .then(function(rel){
+      if(!rel||!rel.tag_name||!rel.html_url)throw new Error('Release 信息不完整');
+      var latest=String(rel.tag_name).replace(/^[vV]/,'');
+      var cmp=compareVersions(latest,CURRENT_VERSION);
+      var line='当前版本 '+CURRENT_VERSION+' · 最新 Release '+latest;
+      if(cmp===null){box.textContent=line+'（版本号格式无法比较）';}
+      else if(cmp>0){
+        box.textContent=line+' · 发现新版本';
+        var a=document.createElement('a'); a.href=rel.html_url; a.target='_blank'; a.rel='noopener noreferrer';
+        a.textContent='打开 Release 下载'; a.style.marginLeft='8px'; box.appendChild(a);
+      }else if(cmp===0){box.textContent=line+' · 已是最新版本';}
+      else{box.textContent=line+' · 当前版本高于最新 Release';}
+    })
+    .catch(function(e){box.textContent='检查失败：'+(e&&e.message?e.message:'网络或 GitHub API 不可用');})
+    .then(function(){btn.disabled=false;});
+}
 function exec(cmd,args){
   return new Promise(function(resolve,reject){
     if(!BRIDGE||typeof BRIDGE.exec!=='function') return reject(new Error('未检测到 root 桥接'));
@@ -408,18 +448,6 @@ var ITEMS=[
   d:'电量 ≤ 此值恢复充电，须小于停止充电电量。'}
 ];
 
-/* 预设方案(v12):一键批量写多项。每项 {key:value}，与 helper 白名单一致。
- * 保守守护=日常不烫; 满血游戏=亮屏满血全开温和档; 关闭全部=回到纯净保留厂商温控配置。 */
-var PRESETS=[
- {n:'🛡 保守守护',d:'满血伪装关闭 · 模块温控 48℃ 限 2A',p:{
-   FAKE_TEMP:'0', TEMP_CTRL:'1', TEMP_MAX:'48', HIGHEST_TEMP_CURRENT:'2000000', RECHARGE_TEMP:'43'}},
- {n:'⚡ 满血游戏',d:'伪装 25℃ · 过热 45℃ 关断 · 热区自动发现',p:{
-   FAKE_TEMP:'25', FAKE_CUTOFF:'45', FAKE_RESUME:'41', FAKE_ZONES:'auto', TEMP_CTRL:'1', TEMP_MAX:'52'}},
- {n:'🔋 护电 80%',d:'电量控制: 80% 停充 / 75% 恢复',p:{
-   POWER_CTRL:'1', CHARGE_STOP:'80', CHARGE_START:'75'}},
- {n:'🧊 全功能关闭',d:'仅保留厂商温控，模块功能全关',p:{
-   FAKE_TEMP:'0', TEMP_CTRL:'0', POWER_CTRL:'0', STEP_CHARGING_DISABLED:'0', BYPASS_CHARGE:'0', FORCE_TEMP:'0'}}
-];
 /* 出厂默认配置全文（与包内 option.txt 同步）——「填入默认配置」按钮使用 */
 var DEFAULT_CONF=[
 '#配置更改实时生效','#CYCLE_TIME必须大于0，其他配置必须大于等于0','#所有配置都必须为整数，且最大可设为2147483647，若超过此值，会出现BUG（具体原因自行百度）','',
@@ -461,44 +489,6 @@ function buildUI(){
     host.appendChild(row);
   });
 }
-function buildPresets(){
-  var row=document.getElementById('presetRow'); if(!row) return;
-  PRESETS.forEach(function(pr,idx){
-    var b=el('button',idx===1?'p':'');
-    b.textContent=pr.n; b.title=pr.d;
-    b.onclick=function(){ applyPreset(idx); };
-    row.appendChild(b);
-  });
-  row.appendChild(el('span','dim','点击一键写入整组参数（走白名单逐项校验，任意一项非法整批中止）'));
-}
-function applyPreset(idx){
-  var pr=PRESETS[idx]; if(!pr) return;
-  var pairs=[];
-  for(var k in pr.p) pairs.push(k+'='+pr.p[k]);
-  var preview=pairs.join('\n');
-  if(!confirm('应用预设「'+pr.n+'」？\n将写入:\n'+preview+'\n\n（其余参数不动）')) return;
-  busy=true;
-  var chain=Promise.resolve();
-  /* 逐项 do_set:服务端范围把关，失败即中止。set 每次自动 .operit-bak 备份。 */
-  var doneList=[];
-  pairs.forEach(function(pv){
-    chain=chain.then(function(){
-      var kvv=pv.split('=');
-      return sh('set '+kvv[0]+' '+kvv[1]).then(function(o){
-        var m=kv(o); if(m.ERR) throw new Error(kvv[0]+': '+m.ERR);
-        doneList.push(pv);
-      });
-    });
-  });
-  return chain.then(function(){
-    toast('✓ 已应用预设「'+esc(pr.n)+'」（'+doneList.length+'/'+pairs.length+'）','i');
-    return sh('read');
-  }).catch(function(e){
-    toast('⚠ 预设中途失败：'+esc(e&&e.message?e.message:e)+'（已写入 '+doneList.length+' 项）','e');
-    return sh('read');
-  }).then(function(o){ if(o) applyConf(b64dec(kv(o).CONF_B64)); busy=false; });
-}
-
 function applyConf(text){
   RAW=text; MEM=kv(text);
   ITEMS.forEach(function(it){
@@ -883,7 +873,6 @@ window.addEventListener('error',function(e){
 });
 
 buildUI();
-buildPresets();
 cvToggle('p');
 if(!BRIDGE){
   var b=document.getElementById('bridge'); b.hidden=false; b.className='bar e';

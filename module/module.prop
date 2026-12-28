@@ -1,6 +1,7 @@
 id=turbo-charge
 name=充电加速(保留厂商温控配置版)
-version=1.0
-versionCode=1001
+version=1.0.1
+versionCode=1002
 author=酷安@都可以123（二改）；原作者：酷安@诺鸡鸭
-description=1.0：基于 turbo-charge v68 的保留厂商温控配置改版。保留充电控制功能，附带 WebUI、状态监测、热区伪装与过热关断。热区伪装可能影响厂商温控判断；具体行为和节点支持取决于机型。详见 README.md 与 Changelog_All.md。
+description=1.0.1：接入管理器内置 updateJson 更新源；包含 WebUI Release 检查和已移除预设方案的界面。基于 turbo-charge v68 的保留厂商温控配置改版。详见 README.md 与 Changelog_All.md。
+updateJson=https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update.json
