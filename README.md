@@ -28,7 +28,7 @@
 
 ## 源码与打包
 
-`module/` 是安装包内的模块源码树；`scripts/package.py` 会从该目录生成发布 ZIP 和 SHA-256 校验文件。仓库包含 shell 脚本、WebUI、配置模板、安装/卸载脚本、许可文本以及随上游 v68 发布包提供的 ARM64 主程序。
+`module/` 是安装包内的模块源码树；`scripts/package.py` 会从该目录在仓库根目录生成 ZIP 和 SHA-256 校验文件。GitHub Release 附件独立保存在 Releases 页面，不在代码树中重复存放。仓库包含 shell 脚本、WebUI、配置模板、安装/卸载脚本、许可文本以及随上游 v68 发布包提供的 ARM64 主程序。
 
 在仓库根目录运行：
 

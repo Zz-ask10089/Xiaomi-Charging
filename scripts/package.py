@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / 'module'
-OUT = ROOT / 'releases' / 'Xiaomi-Charging-V1.zip'
+OUT = ROOT / 'Xiaomi-Charging-V1.zip'
 
 
 def main():
