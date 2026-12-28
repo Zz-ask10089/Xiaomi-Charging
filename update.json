@@ -3,6 +3,6 @@
   "versionCode": "1008",
   "zipUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/download/v1.08/Xiaomi-Charging-V1.08.zip",
   "releaseUrl": "https://github.com/Zz-ask10089/Xiaomi-Charging/releases/tag/v1.08",
-  "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog-v1.08.md",
-  "changelogText": "1.08：1. 功率与温度拆分为独立历史曲线；2. 分别显示 W/°C 纵轴刻度与近 5 分钟时间轴。"
+  "changelog": "https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update-changelog.md",
+  "changelogText": "1.08：功率与温度拆分为独立历史曲线，分别显示 W/°C 纵轴刻度和近 5 分钟时间轴。"
 }
