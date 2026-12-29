@@ -188,12 +188,12 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
 <div class="wrap">
   <div class="head">
     <span class="logo"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg></span>
-    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">V1.10</span></h1>
+    <h1>充电加速 <span class="badge">保留厂商温控配置版</span> <span class="badge g">V1.11</span></h1>
   </div>
   <div class="sub">配置 <code>/data/adb/turbo-charge/option.txt</code> · 改动实时生效，无需重启 · 状态每秒刷新</div>
   <div class="card"><div class="in">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div><b>版本更新</b><div class="dim" id="updateResult">当前版本 1.10 · 可检查 GitHub Releases</div></div>
+      <div><b>版本更新</b><div class="dim" id="updateResult">当前版本 1.11 · 可检查 GitHub Releases</div></div>
       <div class="btns" style="padding:0"><button class="p" id="checkUpdateBtn" onclick="checkUpdate()">检查更新</button></div>
     </div>
     <div class="update-log" id="updateChangelog" hidden></div>
@@ -215,14 +215,21 @@ button:active{transform:scale(.95);filter:brightness(1.15)}
       <div class="s" id="heroS">读取中…</div>
       <div class="c" id="heroC"></div>
     </div>
-    <div class="sec">历史曲线 · 近 5 分钟</div>
+    <div class="sec">实时曲线 · 近 5 分钟</div>
     <div class="card">
       <div class="in" style="padding-bottom:0"><h2>功率 / 时间</h2></div>
+      <div class="grid" id="powerStats">
+        <div class="m"><div class="l">当前功率</div><div class="v" id="statNow">--<u>W</u></div></div>
+        <div class="m"><div class="l">最高功率</div><div class="v" id="statMax">--<u>W</u></div></div>
+        <div class="m"><div class="l">最低功率</div><div class="v" id="statMin">--<u>W</u></div></div>
+        <div class="m"><div class="l">平均功率</div><div class="v" id="statAvg">--<u>W</u></div></div>
+      </div>
       <div class="curve"><svg id="cvPowerSvg" viewBox="0 0 360 230" preserveAspectRatio="xMidYMid meet">
-        <g id="cvPowerGrid"></g><path class="cvP" id="cvP" d=""/>
+        <g id="cvPowerGrid"></g><path class="cvP" id="cvP" d=""/><g id="cvPowerEvents"></g>
         <g id="cvPowerLabels"></g><g id="cvTimePower"></g>
       </svg></div>
-      <div class="in" style="padding-top:4px;color:var(--ac);font-size:12px">■ PWR(W)</div>
+      <div class="btns" style="padding-top:4px"><button id="curvePauseBtn" onclick="toggleCurvePause()">暂停曲线</button><span class="dim" id="curveState">图表采样中</span></div>
+      <div class="in" style="padding-top:0;color:var(--ac);font-size:12px">■ PWR(W) · 统计仅计算本页打开后的正向功率采样</div>
     </div>
     <div class="card">
       <div class="in" style="padding-bottom:0"><h2>温度 / 时间</h2></div>
@@ -340,7 +347,7 @@ var BRIDGE=(function(){
   return null;
 })();
 var _cbSeq=0;
-var CURRENT_VERSION='1.10';
+var CURRENT_VERSION='1.11';
 var RELEASE_MANIFEST='https://raw.githubusercontent.com/Zz-ask10089/Xiaomi-Charging/main/update.json';
 function versionParts(v){
   var s=String(v||'').trim().replace(/^[vV]/,'');
@@ -707,12 +714,39 @@ function strategyOf(st,t,amps,cap){
 
 /* ---------- 独立功率/时间与温度/时间历史图 ----------
  * 每秒采样，保留最近 5 分钟(300 点)。两张图各有自己的纵轴和网格。 */
-var CUR_P=[], CUR_T=[], CUR_MAX=300;
+var CUR_P=[], CUR_T=[], CUR_MAX=300, CUR_TOTAL=0, CUR_PAUSED=false, POWER_SAMPLES=[], CUR_EVENTS=[], LAST_CHARGE_STATE=null;
 var CHART={x0:48,x1:344,y0:14,y1:184};
 function cvClear(){ CUR_P=[]; CUR_T=[]; drawCurve(true); }
 function cvPush(w,t){
   CUR_P.push(w); if(CUR_P.length>CUR_MAX) CUR_P.shift();
   CUR_T.push(t); if(CUR_T.length>CUR_MAX) CUR_T.shift();
+  CUR_TOTAL++;
+}
+function toggleCurvePause(){
+  CUR_PAUSED=!CUR_PAUSED;
+  var b=document.getElementById('curvePauseBtn'),s=document.getElementById('curveState');
+  if(b)b.textContent=CUR_PAUSED?'继续曲线':'暂停曲线';
+  if(s)s.textContent=CUR_PAUSED?'曲线已暂停 · 实时数值仍更新':'图表采样中';
+}
+function updatePowerStats(w){
+  if(w!=null&&isFinite(w)&&w>0) POWER_SAMPLES.push(w);
+  var vals=POWER_SAMPLES, ids=['statNow','statMax','statMin','statAvg'];
+  var out=[w!=null&&isFinite(w)?w:null, vals.length?Math.max.apply(null,vals):null,
+    vals.length?Math.min.apply(null,vals):null,
+    vals.length?vals.reduce(function(a,b){return a+b},0)/vals.length:null];
+  for(var i=0;i<ids.length;i++){
+    var el=document.getElementById(ids[i]); if(!el)continue;
+    var v=out[i], text=(v==null?'--':v.toFixed(1))+'<u>W</u>';
+    if(el.dataset.v!==text){el.innerHTML=text;el.dataset.v=text;}
+  }
+}
+function addChargeEvent(state){
+  if(state===LAST_CHARGE_STATE)return;
+  LAST_CHARGE_STATE=state;
+  if(CUR_P.length===0)return;
+  var label=state==='Charging'?'充电开始':(state==='Not charging'?'暂停/断充':(state==='Full'?'充满':'停止充电'));
+  CUR_EVENTS.push({index:CUR_TOTAL-1,label:label,state:state});
+  if(CUR_EVENTS.length>12)CUR_EVENTS.shift();
 }
 function chartPath(arr,lo,hi){
   if(!arr.length) return '';
@@ -758,14 +792,24 @@ function renderChartAxis(gridId,labelId,timeId,ticks,unit){
   }
 }
 function drawCurve(){
-  var maxP=15;
-  for(var i=0;i<CUR_P.length;i++) if(CUR_P[i]!=null&&CUR_P[i]>maxP)maxP=CUR_P[i];
-  maxP=Math.max(5,Math.ceil(maxP/5)*5);
-  var pTicks=[];for(var p=0;p<=maxP;p+=5)pTicks.push(p);
-  renderChartAxis('cvPowerGrid','cvPowerLabels','cvTimePower',[maxP,Math.round(maxP*2/3),Math.round(maxP/3),0],'W');
+  var samples=CUR_P.filter(function(v){return v!=null&&isFinite(v)&&v>=0}).sort(function(a,b){return a-b;});
+  var robust=samples.length?samples[Math.max(0,Math.ceil(samples.length*.95)-1)]:0;
+  var raw=Math.max(2,robust*1.18), steps=[1,2,2.5,5,10];
+  var mag=Math.pow(10,Math.floor(Math.log(raw)/Math.LN10)), step=1;
+  for(var si=0;si<steps.length;si++){step=steps[si]*mag;if(raw<=step*6)break;}
+  var maxP=Math.max(step*4,Math.ceil(raw/step)*step);
+  var pTicks=[maxP,maxP*2/3,maxP/3,0].map(function(v){return Number(v.toFixed(maxP<10?1:0));});
+  renderChartAxis('cvPowerGrid','cvPowerLabels','cvTimePower',pTicks,'W');
   renderChartAxis('cvTempGrid','cvTempLabels','cvTimeTemp',[50,45,40,35,30],'°C');
   document.getElementById('cvP').setAttribute('d',chartPath(CUR_P,0,maxP));
   document.getElementById('cvT').setAttribute('d',chartPath(CUR_T,25,50));
+  var eg=document.getElementById('cvPowerEvents'); if(eg){eg.textContent='';
+    CUR_EVENTS.forEach(function(ev){var idx=ev.index-(CUR_TOTAL-CUR_P.length);
+      if(idx>=CUR_P.length)return;var x=CHART.x0+(CHART.x1-CHART.x0)*idx/Math.max(1,CUR_P.length-1);
+      var line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',x);line.setAttribute('x2',x);line.setAttribute('y1',CHART.y0);line.setAttribute('y2',CHART.y1);line.setAttribute('stroke',ev.state==='Charging'?'#3fb950':'#d9a12a');line.setAttribute('stroke-dasharray','3 3');eg.appendChild(line);
+      chartText(eg,x,CHART.y0+11,ev.label,x>CHART.x1-45?'end':'start','cvt');
+    });
+  }
 }
 
 /* ---------- 亮屏满血状态卡(v12):fs_* 字段来自 fake_state 零 fork 转发 ---------- */
@@ -833,7 +877,10 @@ function loadStatus(lite){
     var cap=Number(m.capacity||0);
     var strat=strategyOf(st,t,amps,cap);
     /* 曲线采样:每秒一个点;放电(负功率)断开不画,免得 0 线冒充充电 */
-    if(signed!=null||t!=null){ cvPush((signed!=null&&signed>0)?signed:null, t!=null?t:null); drawCurve(); }
+    updatePowerStats(signed);
+    if(!CUR_PAUSED&&(signed!=null||t!=null)){ cvPush((signed!=null&&signed>0)?signed:null, t!=null?t:null); drawCurve(); }
+    addChargeEvent(st);
+    if(!CUR_PAUSED) drawCurve();
 
     var hw=document.getElementById('heroW'), hs=document.getElementById('heroS'), hc=document.getElementById('heroC');
     if(hw){ var wv=(signed==null?'--':signed.toFixed(1))+'<u>W</u>';
